@@ -276,9 +276,12 @@ def resolve_networks(stations):
     # 3e passage : un nom rare qui commence par un réseau connu est ramené à ce réseau
     # (« 50five-S Agen, Av. De L'Atlantique » -> 50five, « Intermarché Aoste » -> Intermarché)
     stats["regroupé"] = 0
-    freq = {}
+    # fréquence = nombre d'emplacements distincts (~1 km) et non d'id_station : certains
+    # producteurs mettent un id_station par point de charge, un seul site compterait alors 5 ou plus
+    places = {}
     for s in stations.values():
-        freq[s["net"]] = freq.get(s["net"], 0) + 1
+        places.setdefault(s["net"], set()).add((round(s["lat"], 2), round(s["lon"], 2)))
+    freq = {n: len(p) for n, p in places.items()}
     remap = {n: "Réseau inconnu" for n in freq if POWER_ONLY.fullmatch(n)}   # « AC 22 kW » : pas un réseau
     common = {norm(n): n for n, k in freq.items() if k >= KNOWN_MIN and n != "Réseau inconnu" and n not in remap}
     for n, k in freq.items():
