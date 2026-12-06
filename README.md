@@ -15,6 +15,12 @@ publiée par le Point d'accès national (transport.data.gouv.fr), Licence Ouvert
   (état / occupation de chaque point de charge), puis produit des fichiers compacts.
 - `.github/workflows/irve.yml` le lance **toutes les 10 min** (statique refait toutes les 20 h)
   et publie le résultat sur la branche **`data`** (un seul commit réécrit à chaque passage).
+  Le cron de GitHub n'étant pas fiable à cette fréquence, chaque exécution boucle ~5 h 30 puis
+  se relance elle-même ; un cron horaire sert de filet si la chaîne s'arrête.
+- Positions vérifiées : une borne hors de la métropole et des outre-mer est écartée, sauf si
+  latitude et longitude inversées la replacent en France (elles sont alors remises dans l'ordre).
+- Réseaux : un nom rare qui commence par un réseau connu y est rattaché
+  (« 50five-S Agen, Av. … » → 50five) ; « AC 22 kW » et autres puissances → « Réseau inconnu ».
   Lancement manuel : onglet *Actions* → *Données IRVE* → *Run workflow*.
 - L'appli lit sur `https://raw.githubusercontent.com/alexkiddos/test/data/` :
   `stations.json` au démarrage (~350 Ko compressé : position, puissance, points, réseaux),

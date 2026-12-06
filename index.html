@@ -1943,9 +1943,10 @@ svg.i.sm { width: 18px; height: 18px; }
   function renderExtra() {
     const needle = q.value.trim();
     home.classList.toggle('q-empty', !needle);
-    const h = recent().filter(x => !needle || fold(label(x)).includes(fold(needle))).slice(0, needle ? 3 : 8);
+    // indice gardé avec l'entrée : recent() relit le stockage et renvoie de nouveaux objets à chaque appel
+    const h = recent().map((x, i) => ({ x, i })).filter(({ x }) => !needle || fold(label(x)).includes(fold(needle))).slice(0, needle ? 3 : 8);
     const pl = pick ? [] : savedPlans().filter(x => !needle || fold(x.title).includes(fold(needle)));
-    $('#searchExtra').innerHTML = row('locate', 'Ma position', 'data-me') + pl.map(x => row('bookmark', x.title, `data-plan="${esc(x.key)}"`, needle)).join('') + h.map(x => row('history', label(x), `data-h="${recent().indexOf(x)}"`, needle)).join('');
+    $('#searchExtra').innerHTML = row('locate', 'Ma position', 'data-me') + pl.map(x => row('bookmark', x.title, `data-plan="${esc(x.key)}"`, needle)).join('') + h.map(({ x, i }) => row('history', label(x), `data-h="${i}"`, needle)).join('');
   }
   function goTo(x) {
     if (pick) { const p = pick; pick = null; q.value = ''; exitSearch(); p.done({ name: x.name, label: label(x), lon: x.lon, lat: x.lat }); return; }
@@ -1971,7 +1972,7 @@ svg.i.sm { width: 18px; height: 18px; }
     }
     const sp = e.target.closest('[data-plan]');
     if (sp) { const x = savedPlans().find(y => y.key === sp.dataset.plan); exitSearch(); if (x) openSavedPlan(x); return; }
-    const b = e.target.closest('[data-h]'); if (b) goTo(recent()[+b.dataset.h]);
+    const b = e.target.closest('[data-h]'); const hx = b && recent()[+b.dataset.h]; if (hx) goTo(hx);
   });
   q.addEventListener('input', () => {
     clearTimeout(searchT); const text = q.value.trim();

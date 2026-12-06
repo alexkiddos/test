@@ -114,18 +114,49 @@ def kw_of(v):
     return x if 0 < x <= 1000 else 0.0
 
 
+# Zones où une borne de la base nationale peut se trouver : (lat min, lat max, lon min, lon max).
+# Le reste est une erreur de saisie (latitude recopiée en longitude, chiffre manquant, point
+# hors de France) : la borne s'afficherait en mer ou à l'étranger.
+ZONES = {
+    "métropole": (41.3, 51.2, -5.3, 9.7),          # Corse comprise
+    "Antilles": (14.3, 18.2, -63.3, -60.7),        # Guadeloupe, Martinique, St-Martin, St-Barth
+    "Guyane": (2.0, 6.0, -54.7, -51.5),
+    "Réunion": (-21.5, -20.8, 55.1, 56.0),
+    "Mayotte": (-13.1, -12.5, 44.9, 45.4),
+    "St-Pierre-et-Miquelon": (46.7, 47.2, -56.5, -56.0),
+    "Nouvelle-Calédonie": (-23.0, -19.5, 163.5, 168.5),
+    "Polynésie": (-28.0, -7.0, -155.0, -134.0),
+    "Wallis-et-Futuna": (-14.5, -13.0, -178.5, -176.0),
+}
+COORD_STATS = {"inversées": 0, "hors zone": 0}
+
+
+def in_zone(lon, lat):
+    return lon != lat and any(a <= lat <= b and c <= lon <= d for a, b, c, d in ZONES.values())
+
+
 def coords(row, f):
-    lat, lon = row.get(f["lat"]) if f["lat"] else None, row.get(f["lon"]) if f["lon"] else None
+    """(lon, lat) arrondis, ou None. Essaie les colonnes lat/lon puis coordonneesXY, chacune
+    telle quelle puis inversée ; on garde la première position située dans une zone française."""
+    cands = []
     try:
-        lat, lon = float(lat), float(lon)
-    except (TypeError, ValueError):
-        nums = re.findall(r"-?\d+(?:\.\d+)?", row.get(f["xy"], "") or "") if f["xy"] else []
-        if len(nums) < 2:
-            return None
-        lon, lat = float(nums[0]), float(nums[1])   # coordonneesXY = [lon, lat]
-    if not (-60 <= lat <= 60 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+        cands.append((float(row.get(f["lon"])), float(row.get(f["lat"]))))
+    except (TypeError, ValueError, KeyError):
+        pass
+    nums = re.findall(r"-?\d+(?:\.\d+)?", row.get(f["xy"], "") or "") if f["xy"] else []
+    if len(nums) >= 2:
+        cands.append((float(nums[0]), float(nums[1])))   # coordonneesXY = [lon, lat]
+    if not cands:
         return None
-    return round(lon, 5), round(lat, 5)
+    for lon, lat in cands:
+        if in_zone(lon, lat):
+            return round(lon, 5), round(lat, 5)
+    for lon, lat in cands:
+        if in_zone(lat, lon):
+            COORD_STATS["inversées"] += 1
+            return round(lat, 5), round(lon, 5)
+    COORD_STATS["hors zone"] += 1
+    return None
 
 
 def address(s):
@@ -164,6 +195,7 @@ ALIASES = {
     "lesmousquetaires": "Les Mousquetaires", "intermarche": "Intermarché",
     "reveo": "Révéo", "reveo2025": "Révéo", "modulo": "Modulo", "moduloenergiesmodulo": "Modulo",
 }
+POWER_ONLY = re.compile(r"(?i)(?:\s*(?:ac|dc|\d+(?:[.,]\d+)?\s*kw|kw))+\s*")
 SPLIT = re.compile(r"\s+[-–—|/]\s+|\s*\|\s*")
 
 
@@ -240,6 +272,30 @@ def resolve_networks(stations):
             s["net"] = display(parts(s["_am"])[0]); stats["amenageur"] += 1
         else:
             s["net"] = "Réseau inconnu"; stats["inconnu"] += 1
+
+    # 3e passage : un nom rare qui commence par un réseau connu est ramené à ce réseau
+    # (« 50five-S Agen, Av. De L'Atlantique » -> 50five, « Intermarché Aoste » -> Intermarché)
+    stats["regroupé"] = 0
+    freq = {}
+    for s in stations.values():
+        freq[s["net"]] = freq.get(s["net"], 0) + 1
+    remap = {n: "Réseau inconnu" for n in freq if POWER_ONLY.fullmatch(n)}   # « AC 22 kW » : pas un réseau
+    common = {norm(n): n for n, k in freq.items() if k >= KNOWN_MIN and n != "Réseau inconnu" and n not in remap}
+    for n, k in freq.items():
+        if k >= KNOWN_MIN or n == "Réseau inconnu" or n in remap:
+            continue
+        words = [w for w in (norm(x) for x in re.split(r"[\s,]+", n)) if w]
+        for i in range(len(words) - 1, 0, -1):  # préfixe le plus long d'abord, jamais le nom entier
+            key = "".join(words[:i])
+            hit = ALIASES.get(key) or common.get(key)
+            if hit and len(key) >= 3:
+                remap[n] = hit
+                break
+    for s in stations.values():
+        if s["net"] in remap:
+            s["net"] = remap[s["net"]]; stats["regroupé"] += 1
+
+    for s in stations.values():
         # nom du lieu : le nom de station sans le réseau en tête (« McDonald's - Noyon »)
         segs = [x.strip() for x in SPLIT.split(s["_name"]) if x.strip()]
         while segs and (norm(segs[0]) in (norm(s["net"]), "") or norm(s["net"]).startswith(norm(segs[0]))
@@ -313,7 +369,8 @@ def build_static(src):
     n_ids = len(stations)
     resolve_networks(stations)
     stations, pdc_map = merge_nearby(stations, pdc_map)
-    log(f"statique : {n_rows} lignes, {n_bad} sans coordonnées, {n_ids} id_station "
+    log(f"statique : {n_rows} lignes, {n_bad} sans coordonnées valables "
+        f"(dont {COORD_STATS['hors zone']} hors zone ; {COORD_STATS['inversées']} lat/lon inversées corrigées), {n_ids} id_station "
         f"-> {len(stations)} stations après fusion à {MERGE_M} m, {len(pdc_map)} PDC")
     ids = sorted(stations)
     version = hashlib.md5("|".join(ids).encode()).hexdigest()[:12]
