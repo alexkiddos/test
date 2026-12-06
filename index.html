@@ -3771,7 +3771,8 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
     if (list.some(x => x.key === key)) { store.set('plans', list.filter(x => x.key !== key)); toast('Trajet retiré des enregistrés'); }
     else {
       const pts = rt.pts.map(({ name, label, lon, lat, icon, via, kind, stay }) => ({ name, label, lon, lat, icon, via, kind, stay }));
-      store.set('plans', [{ key, title: planTitle(), pts, t: Date.now() }, ...list].slice(0, 20));
+      const ch = (rt.chUser || []).map(s => [s.lon, s.lat]);
+      store.set('plans', [{ key, title: planTitle(), pts, ch, t: Date.now() }, ...list].slice(0, 20));
       toast('Trajet enregistré : il apparaît dans la recherche');
     }
     renderPlan({ scroll: false });
@@ -3781,6 +3782,7 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
     const pts = x.pts.map(p => ({ ...p }));
     if (pts[0].icon === 'locate' && me) Object.assign(pts[0], { lon: me.lng, lat: me.lat });
     rt = { pts, legs: null, err: '', seq: 0, ask: null, nReq: 0 };
+    rt.chUser = (x.ch || []).map(([lon, lat]) => stations.find(s => Math.abs(s.lon - lon) < 2e-4 && Math.abs(s.lat - lat) < 2e-4)).filter(Boolean);
     sheets.route.classList.remove('collapsed'); openSheet('route'); renderRoute();
     await computeAll({ fit: true });
     if (rt?.legs) planRoute();
@@ -4361,6 +4363,10 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
       let e = 0; while (e < dc.length - 1 && offAt(e + 1) < TH) e++;              // sortie : dernier point encore sur le tracé
       let r = dc.length - 1; while (r > e + 1 && offAt(r - 1) < TH) r--;          // retour : premier point de nouveau sur le tracé
       if (e >= dc.length - 2 || r <= e + 1) return null;                         // borne au bord du tracé : simple arrêt
+      // la sortie commence souvent quelques mètres avant l'écart mesuré (bretelle encore collée à la route) :
+      // on part du début de la manœuvre (« serrez à droite… »), pour garder la bonne consigne
+      const xe = (p.instructions || []).find(x => x.interval[0] < e && x.interval[1] > e && x.sign !== 0 && D.cum[e] - D.cum[x.interval[0]] < 400);
+      if (xe) e = xe.interval[0];
       let ci = e, bd = Infinity;
       for (let i = e; i <= r; i++) { const x = hav(dc[i], [c.s.lon, c.s.lat]); if (x < bd) { bd = x; ci = i; } }
       const near = q => { const m = GD.project(R, q, lo, hi), i = GD.segAt(R, m.s); return i < R.n - 1 && R.cum[i + 1] - m.s < m.s - R.cum[i] ? i + 1 : i; };
