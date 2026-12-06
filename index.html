@@ -3108,7 +3108,8 @@ svg.i.sm { width: 18px; height: 18px; }
       for (const q of step(geom(v.legs), 200)) { const d = Math.min(...ref.map(r => d2(q, r))); if (d > far) { far = d; best = q; } }
       const m = Math.round((v.time - sel.time) / 60000);
       const el = document.createElement('div'); el.className = 'rt-alt-tag';
-      el.innerHTML = `${m === 0 ? '≈ même durée' : (m > 0 ? '+' : '−') + Math.abs(m) + ' min'}${(t => t ? `<small>${t}</small>` : '')([k === 0 && 'Le plus rapide', v.toll && 'Péages'].filter(Boolean).join(' · '))}`;
+      // écart de durée seul (« Le plus rapide », « Péages » sont sur les cartes de la fiche) : bulles courtes
+      el.textContent = m === 0 ? '≈ même durée' : (m > 0 ? '+' : '−') + Math.abs(m) + ' min';
       el.addEventListener('click', e => { e.stopPropagation(); navigator.vibrate?.(15); applyVar(k); });
       altTags.push(new maplibregl.Marker({ element: el }).setLngLat(best).addTo(map));
     });
