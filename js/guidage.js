@@ -357,6 +357,10 @@
       this.v = v * .6 + this.v * .4;
       // projection : un peu en arrière, loin en avant ; si rien de proche, sur tout le tracé
       let m = project(R, p, this.sFix - 60, this.sFix + Math.max(800, this.v * 40));
+      // tracé qui revient sur lui-même (demi-tour au bout d'une impasse, borne de recharge) : à écart égal, la portion
+      // devant nous l'emporte, sinon le retour serait pris pour l'aller et compté à contresens
+      const fw = project(R, p, this.sFix - 5, this.sFix + Math.max(800, this.v * 40));
+      if (fw.off <= m.off + 12) m = fw;
       if (m.off > 60) { const g = project(R, p); if (g.off < m.off - 20) m = g; }
       this.off = m.off;
       const thr = Math.max(30, Math.min(f.acc || 10, 50) * 1.5);
