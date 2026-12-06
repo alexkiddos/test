@@ -766,8 +766,8 @@ body.m-nav .nv-bat, body.m-nav #sheetNav .nv-socrow, body.m-nav #btnNavAddCh { d
 .peek-btn.hidden { opacity: 0; pointer-events: none; }
 .peek-btn.on { background: var(--accent); color: var(--accent-text); }
 body.peek-on .info-btn { bottom: calc(var(--sheet-h, 0px) + 66px); }
-body.trace-off .rt-label, body.trace-off .rt-alt-tag { opacity: 0; pointer-events: none; }
-body.trace-off2 .rt-mk.v { opacity: 0; }
+body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v { visibility: hidden; pointer-events: none; }
+.peek-btn.away { opacity: 0; pointer-events: none; }
 /* fond de carte pendant le guidage */
 .nv-lpop { position: fixed; z-index: 7; right: 76px; bottom: calc(var(--sheet-h, 0px) + 12px); width: 264px; background: var(--sheet); border-radius: 18px; padding: 12px; box-shadow: var(--shadow);
   transform-origin: bottom right; transition: opacity .16s, transform .16s; }
@@ -3455,7 +3455,7 @@ body.trace-off2 .rt-mk.v { opacity: 0; }
     setLines(rt.legs); placePoints(); renderRoute(); fitRoute();
   }
   function setExpanded(on) {
-    sheets.route.classList.toggle('expanded', on); syncPad();
+    sheets.route.classList.toggle('expanded', on); syncPad(); syncPeek();
     // carrousel masqué pendant que la fiche était dépliée : on le remet sur la variante choisie, sans animation
     if (!on && rt?.plan) requestAnimationFrame(() => carGo(rt.plan.sel, true));
     if (!on && rt?.legs && !routeVisible()) setTimeout(fitRoute, 300);
@@ -3824,11 +3824,20 @@ body.trace-off2 .rt-mk.v { opacity: 0; }
   const refCls = r => /^[AN]\s?\d/i.test(r) ? 'r' : /^D\s?\d/i.test(r) ? 'y' : /^E\s?\d/i.test(r) ? 'g' : '';
   const nvTop = $('#nvTop'), nvIn = $('#nvIn'), nvBan = $('#nvBan');
 
-  function startNav() {
-    if (!rt?.plan?.vars.length || rt.plan.busy) return;
+  async function startNav() {
+    if (!rt?.plan?.vars.length || rt.plan.busy || nav) return;
     const v = curVar();
     if (!v.path?.instructions?.length) return toast('Pas de consignes pour ce trajet : recalculez-le');
     GD.voice.unlock();                                        // dans le geste « Démarrer » : sinon iOS reste muet
+    // détours de recharge encore en calcul : attendus (sinon la borne serait prise pour un arrêt sur le tracé)
+    const pend = isEV() ? (v.ch || []).filter(c => c.det === undefined) : [];
+    if (pend.length) {
+      toast('Calcul des détours de recharge…'); $('#btnGo').disabled = true;
+      const bnd = stopBounds(v);
+      await Promise.all(pend.map(c => detourFor(vR(v), c, bnd(c.d)).then(d => { c.det = d; }, () => { c.det = null; c.detFail = true; })));
+      $('#btnGo').disabled = false;
+      if (!rt?.plan || curVar() !== v || nav) return;
+    }
     // étapes après le départ (les points de passage n'en sont pas), repérées par leur rang dans les points demandés
     const after = rt.pts.map((p, i) => ({ p, i })).filter(x => x.i > 0 && !x.p.via);
     const R0 = vR(v);
@@ -4465,8 +4474,9 @@ body.trace-off2 .rt-mk.v { opacity: 0; }
     $('#chgBox').innerHTML = `<div><b>${Math.max(0, Math.round(a))} %</b><small>à l'arrivée</small></div><div><b>${b} %</b><small>au départ</small></div><div><b>${min} min</b><small>de charge</small></div>`;
     openOv('sheetCharge');
   }
-  function openCharge(c) {
+  function openCharge(c, again = false) {
     const x = schedule(curVar()).ch.find(q => q.c.s.id === c.s.id) || { socA: c.socA, socB: c.socB, min: c.min };
+    if (!again && !c.s.site && !c.s.addr && stations.length) loadDetails()?.then(() => { if (chEd?.c === c) openCharge(c, true); });
     chEd = { c };
     showCharge(c.s.net, [c.s.site, c.s.addr, c.s.kw ? c.s.kw + ' kW' : ''].filter(Boolean).join(' · '), x.socA, x.socB, x.min);
   }
@@ -4611,8 +4621,9 @@ body.trace-off2 .rt-mk.v { opacity: 0; }
     setChVis();
   }
   function syncPeek() {
-    const on = !nav && current === 'route' && !!rt?.legs;
-    peekBtn.classList.toggle('hidden', !on); document.body.classList.toggle('peek-on', on);
+    const btn = $('#btnPeek'), on = !nav && current === 'route' && !!rt?.legs;
+    btn.classList.toggle('hidden', !on); document.body.classList.toggle('peek-on', on);
+    btn.classList.toggle('away', on && sheets.route.classList.contains('expanded'));
     if (!on && peek) { peek = 0; peekHeld = null; applyPeek(); }
   }
   let peekHeld = null, peekT = 0, peekTold = false;
