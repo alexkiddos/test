@@ -4369,8 +4369,10 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
       if (xe) e = xe.interval[0];
       let ci = e, bd = Infinity;
       for (let i = e; i <= r; i++) { const x = hav(dc[i], [c.s.lon, c.s.lat]); if (x < bd) { bd = x; ci = i; } }
-      const near = q => { const m = GD.project(R, q, lo, hi), i = GD.segAt(R, m.s); return i < R.n - 1 && R.cum[i + 1] - m.s < m.s - R.cum[i] ? i + 1 : i; };
-      const mi = near(dc[e]), mr = near(dc[r]);
+      // raccords : point du tracé principal juste avant la sortie et juste après le retour (jamais un point au-delà,
+      // sinon le tracé recomposé reculerait de quelques centaines de mètres sur une longue ligne droite)
+      const at = q => GD.project(R, q, lo, hi).s;
+      const mi = GD.segAt(R, at(dc[e])), sr = at(dc[r]), j = GD.segAt(R, sr), mr = Math.min(R.n - 1, R.cum[j] >= sr - .5 ? j : j + 1);
       if (mr <= mi) return null;
       return { path: p, D, e, r, ci, mi, mr, geo: dc.slice(e, r + 1),
         extraD: Math.max(0, D.cum[r] - D.cum[e] - (R.cum[mr] - R.cum[mi])), extraT: Math.max(0, D.tcum[r] - D.tcum[e] - (R.tcum[mr] - R.tcum[mi])) };
