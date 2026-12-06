@@ -597,7 +597,8 @@ svg.i.sm { width: 18px; height: 18px; }
      de l'appli installée (manifeste). Retiré par le script principal. -->
 <div id="splash" aria-hidden="true"><img src="assets/splash-logo.png" alt="" width="687" height="687" fetchpriority="high"></div>
 <script>
-  // demandée avant même le chargement de MapLibre ; une position récente (≤ 5 min) suffit : réponse rapide
+  // demandée avant même le chargement de MapLibre ; une position récente (≤ 5 min) suffit : réponse rapide.
+  // Le logo ne l'attend qu'environ 1 s (GEO_WAIT) ; au-delà elle n'ajoute que le point bleu.
   // __geoPos : position déjà connue au moment de créer la carte (souvent immédiate avec maximumAge)
   window.__geo = new Promise(res => {
     if (!navigator.geolocation) return res(null);
@@ -1065,8 +1066,12 @@ svg.i.sm { width: 18px; height: 18px; }
 
   // ---------- Carte ----------
   let currentStyle = styleUrl();
-  // position déjà connue (écran logo) : la carte naît dessus, les tuiles de l'ancienne vue ne sont jamais demandées
+  // la carte naît directement sur l'utilisateur, comme les applis de navigation : position déjà
+  // renvoyée par le navigateur, sinon la dernière position connue de l'appli (enregistrée à chaque
+  // localisation), sinon la dernière vue. Les tuiles d'une autre zone ne sont jamais demandées.
+  const lastMe = store.get('me', null);
   const start = window.__geoPos ? { center: [window.__geoPos.coords.longitude, window.__geoPos.coords.latitude], zoom: 16 }
+    : lastMe ? { center: [lastMe.lng, lastMe.lat], zoom: 16 }
     : store.get('view', { center: [-1.47, 49.5], zoom: 9 });
   const map = new maplibregl.Map({
     container: 'map', style: currentStyle, center: start.center, zoom: start.zoom,
@@ -1152,31 +1157,38 @@ svg.i.sm { width: 18px; height: 18px; }
   // o : réglages (cases plus grandes et icônes dès un zoom plus faible pour les bornes le long d'un trajet planifié)
   function rankByZoom(list, { cell = CELL, dots: DOTS_ = DOTS, boltZoom = BOLT_ZOOM } = {}) {
     // case de grille au zoom le plus fin (11), en entiers : au zoom z, la case est (gx >> (11 - z), gy >> (11 - z))
-    const fine = cell / 2 ** (Z_ALL - 1);
-    const ranked = list.map(s => {
-      const xy = s._xy || (s._xy = mercator(s));
-      return { s, sc: score(s), xy, fast: isFast(s), gx: Math.floor(xy[0] / fine), gy: Math.floor(xy[1] / fine), iz: 99, dm: 0 };
-    }).sort((a, b) => b.sc - a.sc);
+    const fine = cell / 2 ** (Z_ALL - 1), n = list.length, ranked = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const s = list[i], xy = s._xy || (s._xy = mercator(s));
+      // gx, gy fixes par station : calculés une fois (s._g), seul le score dépend du statut et des filtres
+      const g = s._g && s._g.fine === fine ? s._g : (s._g = { fine, gx: Math.floor(xy[0] / fine), gy: Math.floor(xy[1] / fine) });
+      ranked[i] = { s, sc: score(s), xy, fast: isFast(s), gx: g.gx, gy: g.gy, iz: 99, dm: 0 };
+    }
+    ranked.sort((a, b) => b.sc - a.sc);
+    // clés entières (cases du zoom courant, < 2^30) : Map rapide ; une seule icône par case,
+    // retenue dans « icon » pour tester les points voisins (une icône à moins de « near » d'un point
+    // est forcément dans sa case ou une case voisine, la case faisant au moins 4 × near)
+    const used = new Map(), icon = new Map(), dots = [];
     for (let z = Z_MIN; z < Z_ALL; z++) {
-      const wide = z < boltZoom, sh = Z_ALL - 1 - z, used = new Map(), icons = new Map(), dots = [];
-      const near = ICON_CLEAR / 2 ** z;
-      for (const r of ranked) {          // trié par score : le premier vu dans une case est le meilleur
+      const wide = z < boltZoom, sh = Z_ALL - 1 - z, near = ICON_CLEAR / 2 ** z, near2 = near * near;
+      used.clear(); icon.clear(); dots.length = 0;
+      for (let i = 0; i < n; i++) {          // trié par score : le premier vu dans une case est le meilleur
+        const r = ranked[i];
         if (wide && !r.fast) continue;
-        const k = (r.gx >> sh) * 65536 + (r.gy >> sh), n = used.get(k) || 0;
-        used.set(k, n + 1);
-        if (n === 0) {
+        const k = (r.gx >> sh) * 65536 + (r.gy >> sh), c = used.get(k) || 0;
+        used.set(k, c + 1);
+        if (c === 0) {
           if (r.iz > z) r.iz = z;
-          if (!wide) {
-            const h = Math.floor(r.xy[0] / near) * 1e7 + Math.floor(r.xy[1] / near);
-            const a = icons.get(h); a ? a.push(r.xy) : icons.set(h, [r.xy]);
-          }
-        } else if (!wide && n <= DOTS_) dots.push(r);
+          if (!wide) icon.set(k, r.xy);
+        } else if (!wide && c <= DOTS_) dots.push(r);
       }
-      for (const r of dots) {            // pas de point collé contre une icône
-        const cx = Math.floor(r.xy[0] / near), cy = Math.floor(r.xy[1] / near);
+      for (const r of dots) {                // pas de point collé contre une icône
+        const cx = r.gx >> sh, cy = r.gy >> sh, x = r.xy[0], y = r.xy[1];
         let hit = false;
-        for (let dx = -1; dx <= 1 && !hit; dx++) for (let dy = -1; dy <= 1 && !hit; dy++)
-          hit = (icons.get((cx + dx) * 1e7 + cy + dy) || []).some(p => Math.hypot(p[0] - r.xy[0], p[1] - r.xy[1]) < near);
+        for (let dx = -1; dx <= 1 && !hit; dx++) for (let dy = -1; dy <= 1 && !hit; dy++) {
+          const p = icon.get((cx + dx) * 65536 + cy + dy);
+          if (p) { const ex = p[0] - x, ey = p[1] - y; hit = ex * ex + ey * ey < near2; }
+        }
         if (!hit) r.dm |= 1 << z;
       }
     }
@@ -1199,6 +1211,70 @@ svg.i.sm { width: 18px; height: 18px; }
   let rtChIds = new Set();                 // bornes le long du tracé choisi : retirées du calque normal
   const baseList = () => rtChIds.size ? filtered().filter(s => !rtChIds.has(s.id)) : filtered();
   for (let z = 0; z <= Z_ALL; z++) CH_LAYERS.push('chargers-z' + z);
+  // ----- Calcul du calque des bornes en arrière-plan -----
+  // Classement par zoom + GeoJSON des ~37 000 stations : ~100 ms de calcul et ~70 ms de copie vers
+  // MapLibre sur ordinateur (3 à 5 fois plus sur téléphone), qui bloquaient l'écran à chaque filtre ou
+  // mise à jour des disponibilités. Un Web Worker fait le classement et écrit le GeoJSON en texte ;
+  // MapLibre le relit depuis une URL blob: dans son propre worker. Le fil principal ne fait qu'envoyer
+  // les indices filtrés. Mêmes fonctions que le calcul direct (rankByZoom, mercator : leur source est
+  // recopiée dans le worker). Repli sur le calcul direct si le worker ou l'URL blob échoue.
+  const chWork = { w: null, ok: true, seq: 0, busy: false, dirty: false, url: null, inited: null };
+  function chWorker() {
+    if (!chWork.ok) return null;
+    if (chWork.w) return chWork.w;
+    try {
+      const src = `const CELL=${CELL},DOTS=${DOTS},BOLT_ZOOM=${BOLT_ZOOM},Z_ALL=${Z_ALL},Z_MIN=${Z_MIN},ICON_CLEAR=${ICON_CLEAR};
+        const isFast = s => s.kw >= 50, A = ['none', 'busy', 'free'], AS = { none: 0, busy: 2e5, free: 3e5 };
+        const speedClass = ${speedClass};
+        const score = s => (isFast(s) ? 1e6 : 0) + AS[A[s.a]] + Math.min(s.kw, 999) * 100 + Math.min(s.stalls, 99);
+        ${mercator}
+        ${rankByZoom}
+        let S = [];
+        onmessage = ({ data: m }) => {
+          if (m.init) { const { lon, lat, kw, n } = m.init; S = Array.from(lon, (_, id) => ({ id, lon: lon[id], lat: lat[id], kw: kw[id], stalls: n[id], a: 0 })); return; }
+          const { ids, av, seq } = m, list = new Array(ids.length);
+          for (let i = 0; i < ids.length; i++) { const s = S[ids[i]]; s.a = av[ids[i]]; list[i] = s; }
+          const out = rankByZoom(list).map(({ s, sc, iz, dm }) =>
+            '{"type":"Feature","geometry":{"type":"Point","coordinates":[' + s.lon + ',' + s.lat + ']},"properties":{"id":' + s.id +
+            ',"t":' + speedClass(s.kw) + ',"a":"' + A[s.a] + '","sc":' + sc + ',"iz":' + iz + ',"dm":' + dm + '}}');
+          postMessage({ seq, json: '{"type":"FeatureCollection","features":[' + out.join(',') + ']}' });
+        };`;
+      chWork.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      chWork.w.onmessage = ({ data }) => {
+        chWork.busy = false;
+        if (data.seq === chWork.seq && chWork.ok) {
+          const old = chWork.url;
+          chWork.url = URL.createObjectURL(new Blob([data.json], { type: 'application/json' }));
+          map.getSource('chargers')?.setData(chWork.url);
+          if (old) setTimeout(() => URL.revokeObjectURL(old), 10000);   // l'ancienne a déjà été lue
+        }
+        if (chWork.dirty) updateChargers();
+      };
+      chWork.w.onerror = () => { chWork.ok = false; chWork.w = null; chWork.busy = false; updateChargers(); };
+    } catch { chWork.ok = false; chWork.w = null; }
+    return chWork.w;
+  }
+  // URL blob: refusée par le moteur de carte (navigateur ancien) : retour définitif au calcul direct
+  map.on('error', e => { if (e.sourceId === 'chargers' && chWork.url && chWork.ok) { chWork.ok = false; updateChargers(); } });
+  // à appeler à chaque changement de filtres, de statut ou de bornes du trajet ; regroupe les appels rapprochés
+  function updateChargers() {
+    const src = map.getSource('chargers');
+    if (!src) return;
+    // worker seulement pour le format courant (identifiant = position dans la liste) et une grosse base
+    const w = stations.length > 2000 && stations[0].id === 0 && chWorker();
+    if (!w) { chWork.dirty = false; return src.setData(toGeoJSON(baseList())); }
+    if (chWork.busy) { chWork.dirty = true; return; }
+    chWork.dirty = false; chWork.busy = true;
+    if (chWork.inited !== stations) {        // stations (re)chargées : on les envoie une fois
+      chWork.inited = stations;
+      const n = stations.length, lon = new Float64Array(n), lat = new Float64Array(n), kw = new Float32Array(n), st = new Int32Array(n);
+      stations.forEach((s, i) => { lon[i] = s.lon; lat[i] = s.lat; kw[i] = s.kw; st[i] = s.stalls; });
+      w.postMessage({ init: { lon, lat, kw, n: st } }, [lon.buffer, lat.buffer, kw.buffer, st.buffer]);
+    }
+    const list = baseList(), ids = new Int32Array(list.length), av = new Uint8Array(stations.length);
+    list.forEach((s, i) => { ids[i] = s.id; const a = avail(s); av[s.id] = a === 'free' ? 2 : a === 'busy' ? 1 : 0; });
+    w.postMessage({ ids, av, seq: ++chWork.seq }, [ids.buffer, av.buffer]);
+  }
   function addChargerLayers() {
     const night = mode() === 'night';
     const ring = night ? '#1d1f1f' : '#ffffff';
@@ -1209,7 +1285,8 @@ svg.i.sm { width: 18px; height: 18px; }
           if (map.hasImage(id)) map.removeImage(id);
           map.addImage(id, chargerIcon(spec, bg, ring, dim), { pixelRatio: 2 });
         }
-    if (!map.getSource('chargers')) map.addSource('chargers', { type: 'geojson', data: toGeoJSON(baseList()) });
+    // dernier calque calculé si on en a un (changement de thème), sinon vide puis calcul en arrière-plan
+    if (!map.getSource('chargers')) { map.addSource('chargers', { type: 'geojson', data: chWork.ok && chWork.url || { type: 'FeatureCollection', features: [] } }); updateChargers(); }
     for (let z = 0; z <= Z_ALL; z++) {
       const id = 'chargers-z' + z;
       if (map.getLayer(id)) continue;
@@ -1469,7 +1546,7 @@ svg.i.sm { width: 18px; height: 18px; }
   function refresh() {
     store.set('filters', filters);
     if (rt?.plan) updateRouteChargers();
-    else if (map.getSource('chargers')) map.getSource('chargers').setData(toGeoJSON(baseList()));
+    else updateChargers();
     if (current === 'chargers') renderCards();
     if (selected) renderStation();
     if (!sheets.filter.classList.contains('hidden')) renderFilters();
@@ -1842,16 +1919,25 @@ svg.i.sm { width: 18px; height: 18px; }
   // la première fois ; en cas de refus on reste sur la dernière vue, sans message).
   let meMarker;
   const LOCATE_ZOOM = 16;
+  // startup : 'hidden' (sous le logo : on pose la carte dessus, invisible), 'late' (après le logo :
+  // le point bleu seul, sauf si on est hors de l'écran et que la carte n'a pas été touchée -> saut sec)
   function showMe(p, startup) {
     me = { lat: p.coords.latitude, lng: p.coords.longitude };
+    store.set('me', { lat: +me.lat.toFixed(5), lng: +me.lng.toFixed(5) });
     if (!meMarker) { const el = document.createElement('div'); el.className = 'me'; meMarker = new maplibregl.Marker({ element: el }); }
     meMarker.setLngLat([me.lng, me.lat]).addTo(map);
+    if (current === 'chargers') renderCards();
     // niveau rue (zoom 16), comme les applis de navigation ; on ne dézoome pas si on est déjà plus près
     const opts = { center: [me.lng, me.lat], zoom: Math.max(startup ? 0 : map.getZoom(), LOCATE_ZOOM), padding: { top: 80, bottom: sheetH() } };
-    startup ? map.jumpTo(opts) : map.flyTo(opts);
-    if (current === 'chargers') renderCards();
-    setTimeout(() => $('#btnLocate').classList.remove('on'), 600);
+    if (!startup) { map.flyTo(opts); setTimeout(() => $('#btnLocate').classList.remove('on'), 600); return; }
+    if (startup === 'hidden') return map.jumpTo(opts);
+    // « pas touchée » : ni geste, ni déplacement par l'appli (recherche, trajet…) depuis l'ouverture
+    const untouched = !touched && map.getCenter().distanceTo(new maplibregl.LngLat(...start.center)) < 5;
+    if (untouched && !map.getBounds().contains([me.lng, me.lat])) map.jumpTo(opts);
   }
+  // la carte a-t-elle été manipulée depuis l'ouverture (glisser, zoomer, recherche…) ?
+  let touched = false;
+  map.on('movestart', e => { if (e.originalEvent) touched = true; });
   function locate({ quiet = false, startup = false } = {}) {
     if (!navigator.geolocation) { if (!quiet) toast('Géolocalisation indisponible'); return; }
     $('#btnLocate').classList.add('on');
@@ -1869,10 +1955,16 @@ svg.i.sm { width: 18px; height: 18px; }
     splash.classList.add('out'); setTimeout(() => splash.remove(), 400);
   }
   setTimeout(hideSplash, 10000);                              // filet de sécurité (invite d'autorisation ignorée, réseau très lent)
+  // Le logo n'attend la position qu'au plus GEO_WAIT depuis l'ouverture de la page : la carte est déjà
+  // posée sur la dernière position connue. Une position arrivée plus tard ne fait apparaître que le
+  // point bleu (voir showMe). Le bouton de localisation ne s'allume pas au démarrage.
+  const GEO_WAIT = 1000;
   (async () => {
-    $('#btnLocate').classList.add('on');
-    const p = await (window.__geo || null);
-    if (p) showMe(p, true); else $('#btnLocate').classList.remove('on');
+    const geo = window.__geo || Promise.resolve(null);
+    const left = Math.max(0, GEO_WAIT - performance.now());
+    const p = await Promise.race([geo, new Promise(r => setTimeout(r, left, undefined))]);
+    if (p) showMe(p, 'hidden');
+    else if (p === undefined) geo.then(q => q && showMe(q, splash.isConnected && !splash.classList.contains('out') ? 'hidden' : 'late'));
     // le logo reste jusqu'à ce que le fond de carte de la zone soit chargé et dessiné : style, tuiles,
     // textes et icônes de la carte (« idle » après le jumpTo : les tuiles de l'ancienne vue ne comptent pas) ;
     // au plus 5 s de plus sur réseau lent, la carte se complète alors sous les yeux
@@ -3215,7 +3307,7 @@ svg.i.sm { width: 18px; height: 18px; }
     const had = rtChIds.size > 0; rtChIds = new Set(list.map(s => s.id));
     rtChData = on ? toGeoJSON(list, RT_CH) : { type: 'FeatureCollection', features: [] };
     map.getSource('rt-ch')?.setData(rtChData);
-    map.getSource('chargers')?.setData(toGeoJSON(baseList()));
+    updateChargers();
     if (had !== rtChIds.size > 0) CH_LAYERS.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'icon-size', chSize()));
   }
 
