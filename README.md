@@ -112,7 +112,7 @@ si le point a bougé d'au moins 30 px ; un retrait reprend le tronçon d'avant d
 
 ## Trajet planifié (après « Planifier »)
 
-Pas encore de véhicule : ni consommation ni % de batterie.
+Batterie et recharges selon le mode (voir « Modes » plus haut).
 
 - **Variantes** : `LW2.routage.variantes` (le plus rapide, sans péage, le plus court, autres couloirs
   `alternative_route`). Avec des étapes, GraphHopper ne donne pas d'autres couloirs : ils sont demandés
@@ -148,6 +148,53 @@ Pas encore de véhicule : ni consommation ni % de batterie.
 - Modifier une étape, un point de passage ou les options du trajet recalcule les variantes en
   gardant la variante choisie si elle existe encore. « Retour » revient à la fiche « Destinations ».
 
+## Modes : guidage seul, VE, planificateur VE
+
+Choisis sur l'accueil (carte sous les favoris, à la place du choix de véhicule d'ABRP) ou en tête des
+« Options du trajet » ; gardé dans le navigateur (`ve:mode`).
+
+| Mode | Ce qui change |
+|---|---|
+| **Guidage** | aucune notion électrique : bornes masquées sur la carte, pas de batterie, pas de bornes sur le trajet |
+| **VE** | batterie prévue à chaque étape, à l'arrivée et à chaque borne de la liste « Bornes sur le trajet » ; alerte « Batterie vide vers le km N » ; les recharges sont choisies par l'utilisateur (« + » d'une borne) |
+| **Planificateur** | arrêts de recharge calculés automatiquement, recalculés pendant le guidage |
+
+- **Véhicule** (`ve:car`) : batterie utile (kWh), consommation (kWh/100 km), puissance de charge max (kW) ;
+  demandé au premier passage en mode VE ou planificateur. Batterie au départ : barre verte de l'accueil (`ve:navSoc`,
+  même réglage que la pastille batterie du guidage).
+- **Planificateur** : roule tant que la batterie suffit, sinon choisit parmi les bornes rapides (≥ 50 kW, filtres de
+  réseaux respectés) à moins de 3 km du tracé et atteignables avec 10 % la plus lointaine, en favorisant 150 kW et plus et
+  les bornes libres ; charge ce qu'il faut pour la suite + 3 %, plafonné selon « Arrêts recharge » (Optimal 80 %,
+  Moins 90 %, Minimum 100 %) ; « Charge à l'arrivée » est le niveau visé à destination. Durée de charge : puissance
+  de la borne plafonnée par la voiture, qui baisse au-delà de 50 puis 80 %.
+- **Recharge dans le trajet planifié** : carte verte dans la frise (heures, % à l'arrivée → % au départ, durée, détour),
+  repère éclair vert sur la carte ; la toucher : « Choisir une autre borne » ou « Retirer » (le planificateur en
+  cherche alors une autre). Les bornes choisies sont gardées d'une variante à l'autre et dans les trajets enregistrés.
+
+### Recharges en détour (trace secondaire)
+
+Ajouter une borne ne modifie jamais la trace principale : un détour est calculé à part (1 requête : point du tracé
+~4 km avant → borne → point ~4 km après, avec les caps pour éviter les demi-tours), réduit à la portion qui quitte
+vraiment le tracé (sortie calée sur la manœuvre « serrez à droite… »). Il est dessiné en **trace secondaire** (vert,
+pointillé, liseré blanc). Le guidage suit le tracé recomposé (principal → détour → principal) avec les consignes du
+détour ; ajouter une borne pendant le guidage ne recalcule rien d'autre, en retirer une ne fait aucune requête.
+En mode planificateur, changer la batterie pendant le guidage (ou retirer / ajouter une borne) recalcule les recharges
+à venir depuis la position ; à une borne atteinte, la batterie est comptée au niveau prévu (réglable).
+Un recalcul complet (sortie du tracé) passe par les bornes restantes, qui sont alors sur la nouvelle trace principale.
+La projection GPS tient compte du cap : un aller-retour dans la même rue (borne en impasse) n'est pas pris pour un
+contresens.
+
+### Fond de carte pendant le guidage
+
+Bouton « calques » au-dessus du haut-parleur : Standard / Carto / Liberty et thème Auto / Jour / Nuit, sans quitter
+le guidage (tracé, partie parcourue et détours redessinés).
+
+### Masquer le tracé pendant sa construction
+
+Bouton œil (en bas à droite de la carte, fiche « Destinations » ou trajet planifié) : **toucher** = tracé estompé
+(trait pâle sans liseré, jusqu'au toucher suivant) ; **rester appuyé** (ou touche H au clavier) = tracé, détours,
+étiquettes et bornes cachés tant qu'on appuie, pour lire les routes du fond de carte.
+
 ## Guidage (après « Démarrer »)
 
 Moteur : `js/guidage.js` (sans dépendance à la page) ; interface et caméra dans `index.html` (bloc « Guidage »).
@@ -182,11 +229,10 @@ position sur ce tracé, sans requête, sauf les recalculs.
   requête depuis la position vers les étapes restantes, avec le cap (`headings`) pour ne pas proposer de
   demi-tour ; revenu sur le tracé avant la réponse : recalcul abandonné. Échec : nouvel essai 10 s plus tard.
   Ajout / retrait d'étape et changement d'options : même recalcul depuis la position.
-- **Batterie** (comme ABRP) : pastille du niveau actuel sous le bandeau ; la toucher ouvre « Batterie du véhicule »
-  (−, barre verte à glisser, +). Panneau replié : prochain arrêt avec la batterie prévue à son arrivée ; déplié :
-  « N arrêts », arrivée (heure, batterie prévue), même barre de réglage. Pas encore de profil véhicule : consommation
-  moyenne fixe (0,18 kWh/km sur 52 kWh, `BAT_KWH_KM` / `BAT_KWH`), le niveau baisse avec la distance roulée ;
-  dernier niveau réglé gardé (`ve:navSoc`).
+- **Batterie** (modes VE, comme ABRP) : pastille du niveau actuel sous le bandeau ; la toucher ouvre « Batterie du véhicule »
+  (−, barre verte à glisser, +). Panneau replié : prochain arrêt avec la batterie prévue à son arrivée (et le niveau
+  visé pour une recharge) ; déplié : « N arrêts », arrivée (heure avec les temps de charge, batterie prévue), même barre.
+  Consommation : profil du véhicule (`ve:car`) ; le niveau baisse avec la distance roulée ; dernier niveau réglé gardé (`ve:navSoc`).
 - **Consigne suivante** : si la manœuvre d'après est à moins de 150 m, bande « Puis ↰ rue … à 80 m » en bas du bandeau.
 - **Étapes** : « Étape atteinte » à 30 m ; **arrivée** : bandeau vert, « Terminer ». Écran maintenu allumé (`wakeLock`).
 - **Simulation** : `index.html?sim=1` (ou `?sim=4`, 4 fois plus vite) fait rouler une voiture le long du tracé.
