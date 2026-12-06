@@ -94,7 +94,8 @@
     // limitations de vitesse (si le serveur les donne : détail max_speed)
     const speed = (path.details?.max_speed || []).filter(([, , v]) => v > 0).map(([a, b, v]) => ({ d0: cum[a], d1: cum[b], v }));
     const wpi = waypointIdx(c, path.snapped_waypoints?.coordinates || [c[0], ...stops.map(s => [s.lon, s.lat])]);
-    const st = stops.map(s => ({ ...s, d: cum[wpi[s.wp] ?? n - 1], t: tcum[wpi[s.wp] ?? n - 1] }));
+    // ci : indice du point dans le tracé, donné directement (tracé recomposé avec des détours de recharge)
+    const st = stops.map(s => { const i = s.ci != null ? Math.min(n - 1, s.ci) : wpi[s.wp] ?? n - 1; return { ...s, ci: i, d: cum[i], t: tcum[i] }; });
     return { c, n, cum, tcum, brg, ins, speed, stops: st, total: cum[n - 1], time: tcum[n - 1] };
   }
 
@@ -251,7 +252,7 @@
   };
 
   /* --------------------------- Recalcul (serveur) --------------------------- */
-  // points : [[lon, lat], …] ; heading : cap au départ (degrés) ; o : options du trajet
+  // points : [[lon, lat], …] ; heading : cap au départ (degrés), ou un cap par point (null = libre) ; o : options du trajet
   async function route(points, heading, o = {}) {
     const p = { points, profile: 'car', points_encoded: false, instructions: true, locale: 'fr', elevation: false,
       details: ['street_ref', 'toll', 'max_speed'], 'ch.disable': true };
@@ -263,7 +264,8 @@
     const post = async q => { const r = await fetch(GH + '/route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) });
       let d = {}; try { d = await r.json(); } catch (e) {} return { ok: r.ok && d.paths?.length, d }; };
     // cap au départ : évite le demi-tour (le serveur peut refuser les caps : on réessaie sans)
-    let res = heading != null ? await post({ ...p, headings: [Math.round(heading), ...points.slice(1).map(() => 'NaN')], heading_penalty: 300 }) : { ok: false };
+    const hs = Array.isArray(heading) ? heading : heading != null ? [heading] : [];
+    let res = hs.some(h => h != null) ? await post({ ...p, headings: points.map((_, k) => hs[k] != null ? Math.round(hs[k]) : 'NaN'), heading_penalty: 300 }) : { ok: false };
     if (!res.ok) res = await post(p);
     if (!res.ok) { const q = { ...p, details: ['street_ref', 'toll'] }; res = await post(q); }
     if (!res.ok) throw new Error(res.d?.message || 'Recalcul impossible');
@@ -319,7 +321,7 @@
   // 'reroutefail', 'stop' (étape atteinte), 'arrive', 'gps' (perdu / retrouvé), 'denied'
   class Session {
     constructor(opts) {
-      this.o = opts; this.R = prepare(opts.path, opts.stops);
+      this.o = opts; this.path = opts.path; this.R = prepare(opts.path, opts.stops);
       this.s = 0; this.sFix = 0; this.tFix = 0; this.v = 0; this.off = 0; this.onRoute = true;
       this.mi = -1; this.offN = 0; this.wrongN = 0; this.rerouting = false; this.lastReroute = 0;
       this.reached = 0; this.arrived = false; this.lastFix = null; this.gpsWeak = false;
@@ -467,6 +469,16 @@
       return D;
     }
     remainingStops() { return this.R.stops.slice(this.reached); }
+    // Nouveau tracé qui reprend exactement le tracé actuel jusqu'à la position (ajout ou retrait d'un détour de recharge) :
+    // aucune requête, la position et les étapes déjà atteintes sont gardées. stops : toutes les étapes (atteintes comprises), avec ci.
+    replace(path, stops) {
+      const p = this.lastFix ? [this.lastFix.lon, this.lastFix.lat] : pointAt(this.R, this.sFix).ll;
+      this.path = path; this.R = prepare(path, stops);
+      const m = project(this.R, p, this.sFix - 300, this.sFix + 300), ds = m.s - this.sFix;
+      this.sFix = m.s; this.disp.s = clamp(this.disp.s + ds, 0, this.R.total);
+      this.mi = -1; this.offN = 0; this.rerouted = false;
+      this.update();
+    }
     // recalcul depuis la position actuelle vers les étapes restantes (liste remplaçable : ajout / retrait d'étape)
     // why : 'off' (hors du tracé), 'wrong' (à contresens), 'user' (étapes ou options changées)
     async reroute(f = this.lastFix, stops = this.remainingStops(), why = 'user') {
@@ -481,7 +493,7 @@
         const head = f.heading != null && !isNaN(f.heading) && this.v > 3 ? f.heading : null;
         const path = await route([[f.lon, f.lat], ...stops.map(q => [q.lon, q.lat])], head, this.o.routeOpts);
         if (seq !== this.rrSeq || this.stopped) return;
-        this.R = prepare(path, stops.map((q, j) => ({ ...q, wp: j + 1 })));
+        this.path = path; this.R = prepare(path, stops.map((q, j) => { const { ci, ...r } = q; return { ...r, wp: j + 1 }; }));
         this.sFix = 0; this.disp.s = 0; this.blend = { ll: this.disp.ll.slice(), t0: performance.now() }; this.reached = 0; this.mi = -1; this.offN = 0; this.wrongN = 0; this.onRoute = true;
         this.rerouting = false; this.rerouted = true;
         this.onEvent('rerouted', { path }); this.update(true);
@@ -495,5 +507,5 @@
   }
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 
-  global.LW2.guidage = { prepare, pointAt, project, phrase, icon, iconSvg, road, fmtDist, sayDist, route, voice, Session, hav, bearing };
+  global.LW2.guidage = { prepare, pointAt, project, segAt, waypointIdx, phrase, icon, iconSvg, road, fmtDist, sayDist, route, voice, Session, hav, bearing };
 })(window);

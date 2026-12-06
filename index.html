@@ -700,6 +700,89 @@ body.nv-on .recenter { left: 104px; }
 .nv-stop small { color: var(--text-2); font-size: 15px; padding-left: 30px; }
 .nv-leg { color: var(--text-2); font-size: 14px; padding-left: 8px; }
 .nv-stop .x { align-self: flex-start; margin: 6px 0 0 30px; font-size: 14px; color: var(--busy); }
+
+/* ---------- Modes : guidage seul (m-nav), VE sans planification (m-ev), planificateur VE (m-plan) ---------- */
+body.m-nav .ev-only, body:not(.m-plan) .plan-only, body.m-nav #btnChargers, body.m-nav #btnPlChargers, body.m-nav #btnStopNear,
+body.m-nav .nv-bat, body.m-nav #sheetNav .nv-socrow, body.m-nav #btnNavAddCh { display: none !important; }
+.mode-card { background: var(--card); border-radius: 20px; padding: 6px 6px 12px; margin-top: 12px; }
+[data-theme="night"] .mode-card { background: #2a2c2c; }
+#sheetHome.searching .mode-card, #sheetHome.picking .mode-card { display: none; }
+.mode-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; height: 40px; padding: 0 4px; white-space: nowrap; min-width: 0; }
+.mode-seg button svg.i { width: 16px; height: 16px; flex: none; }
+.mode-card .mode-seg { background: var(--btn); }
+.mode-desc { color: var(--text-2); font-size: 14px; line-height: 1.35; margin: 9px 10px 0; min-height: 19px; }
+.mode-card .ev-only { padding: 0 6px; }
+.mode-card .nv-socrow { margin-top: 8px; }
+.mode-card .nv-socrow .sq, .mode-card .nv-soc { height: 44px; }
+.mode-card .nv-socrow .sq { width: 44px; font-size: 22px; }
+.mode-card .nv-soc b { font-size: 18px; }
+.mode-card .nv-soc i { min-width: 44px; }
+.veh-btn { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 0 4px; height: 34px; color: var(--text); font-size: 15px; font-weight: 500; text-align: left; }
+.veh-btn span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.veh-btn svg.i { color: var(--text-2); }
+#sheetOptions .veh-btn { background: var(--card); border-radius: 14px; height: 50px; padding: 0 14px; margin: 0; }
+/* fiche véhicule */
+.veh-intro { color: var(--text-2); font-size: 14.5px; margin: 0 2px 10px; }
+.veh-rows { background: var(--card); border-radius: 16px; overflow: hidden; }
+.veh-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 16px; }
+.veh-row + .veh-row { border-top: 1px solid var(--line); }
+.veh-row .lb { flex: 1; min-width: 0; font-size: 16px; }
+.veh-row .lb small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 1px; }
+.veh-row b { min-width: 74px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 16px; }
+.veh-row b small { font-weight: 400; color: var(--text-2); font-size: 12.5px; display: block; }
+.veh-row .sq { width: 40px; height: 40px; border-radius: 50%; background: var(--btn); font-size: 22px; line-height: 1; flex: none; }
+#sheetVeh .section-title { margin: 18px 2px 10px; }
+/* recharges dans le trajet planifié */
+.tl-chg { background: var(--green-soft); border-radius: 16px; padding: 10px 4px 10px 14px; display: grid; grid-template-columns: 24px 1fr auto 36px; gap: 2px 10px; align-items: center; text-align: left; width: 100%; }
+.tl-chg .ic { width: 22px; height: 22px; color: #2f7d33; }
+[data-theme="night"] .tl-chg .ic { color: #8fdc8f; }
+.tl-chg .nm { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-chg .tm { font-size: 15px; font-variant-numeric: tabular-nums; text-align: right; }
+.tl-chg .tm small { display: block; font-size: 12px; color: var(--text-3); }
+.tl-chg .sub { grid-column: 2 / span 2; color: var(--text-2); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-chg .sub b { color: var(--text); font-weight: 600; }
+.tl-chg .more { width: 36px; height: 36px; display: grid; place-items: center; color: var(--text-2); }
+.tl-chg.auto .nm::after { content: "auto"; margin-left: 7px; font-size: 11px; font-weight: 600; color: var(--text-3); vertical-align: 1px; }
+.tl-leg.chg::before { border-left-style: dashed; }
+.pl-soc { font-variant-numeric: tabular-nums; }
+.pl-soc.low { color: var(--busy); }
+.pl-warn { display: flex; align-items: center; gap: 10px; background: #fff1d6; color: #7a4a00; border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.35; margin-top: 10px; }
+[data-theme="night"] .pl-warn { background: #4a3a1c; color: #ffd08a; }
+.pl-warn.busy { background: var(--card); color: var(--text-2); }
+.pl-warn.busy::before { content: ''; flex: none; width: 12px; height: 12px; border: 2px solid var(--text-3); border-top-color: transparent; border-radius: 50%; animation: rt-spin .8s linear infinite; }
+.pl-warn svg.i { width: 18px; height: 18px; flex: none; }
+.pl-warn span { flex: 1; }
+.pl-warn button { flex: none; height: 32px; padding: 0 12px; border-radius: 16px; background: rgba(0,0,0,.08); font-size: 13.5px; font-weight: 600; color: inherit; }
+#plWarnPeek .pl-warn { margin: 0 0 10px; }
+.chg-box { background: var(--card); border-radius: 16px; padding: 12px 14px; margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; text-align: center; }
+.chg-box b { display: block; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chg-box small { color: var(--text-2); font-size: 12.5px; }
+.ccard .go small .soc-p { display: block; font-weight: 600; color: var(--text); font-size: 12.5px; margin-top: 1px; }
+.ccard .go small .soc-p.low { color: var(--busy); }
+/* recharge sur la carte : bulle blanche, éclair vert */
+.rt-stop.rt-chg { cursor: pointer; }
+/* masquer le tracé (construction du trajet) */
+.peek-btn { position: fixed; z-index: 5; right: 12px; bottom: calc(var(--sheet-h, 0px) + 12px); width: 46px; height: 46px; transition: bottom .25s, opacity .2s, transform .12s; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.peek-btn.hidden { opacity: 0; pointer-events: none; }
+.peek-btn.on { background: var(--accent); color: var(--accent-text); }
+body.peek-on .info-btn { bottom: calc(var(--sheet-h, 0px) + 66px); }
+body.trace-off .rt-label, body.trace-off .rt-alt-tag { opacity: 0; pointer-events: none; }
+body.trace-off2 .rt-mk.v { opacity: 0; }
+/* fond de carte pendant le guidage */
+.nv-lpop { position: fixed; z-index: 7; right: 76px; bottom: calc(var(--sheet-h, 0px) + 12px); width: 264px; background: var(--sheet); border-radius: 18px; padding: 12px; box-shadow: var(--shadow);
+  transform-origin: bottom right; transition: opacity .16s, transform .16s; }
+.nv-lpop.hidden, body.nv-exp .nv-lpop { opacity: 0; transform: scale(.92); pointer-events: none; }
+.lp-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.lp-tiles button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.lp-tiles button.on { color: var(--text); }
+.lp-sw { display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); position: relative; overflow: hidden; }
+.lp-tiles button.on .lp-sw { box-shadow: 0 0 0 2.5px var(--blue); }
+.lp-sw.std { background: linear-gradient(135deg, transparent 46%, #fff 46% 54%, transparent 54%), linear-gradient(35deg, transparent 60%, #f7d27a 60% 66%, transparent 66%), #d7e7c4; }
+[data-theme="night"] .lp-sw.std { background: linear-gradient(135deg, transparent 46%, #4f6a6a 46% 54%, transparent 54%), linear-gradient(35deg, transparent 60%, #8a7a4a 60% 66%, transparent 66%), #296868; }
+.lp-sw.carto { background: linear-gradient(135deg, transparent 44%, #e892a2 44% 56%, transparent 56%), linear-gradient(35deg, transparent 58%, #f9b29c 58% 68%, transparent 68%), #f2efe9; }
+[data-theme="night"] .lp-sw.carto { background: linear-gradient(135deg, transparent 44%, #a85a6a 44% 56%, transparent 56%), linear-gradient(35deg, transparent 58%, #b0705c 58% 68%, transparent 68%), #2b3a3a; }
+.lp-sw.lib { background: linear-gradient(135deg, transparent 46%, #fff 46% 54%, transparent 54%), linear-gradient(35deg, transparent 58%, #fcd6a4 58% 66%, transparent 66%), linear-gradient(0deg, #aad3df 0 22%, transparent 22%), #f8f4f0; }
+.nv-lpop .seg button { height: 34px; font-size: 14px; }
 </style>
 </head>
 <body data-theme="day">
@@ -788,6 +871,17 @@ body.nv-on .recenter { left: 104px; }
       <button class="chip" data-place="work"><svg class="i sm"><use href="#i-work"/></svg>Travail</button>
       <button class="chip" data-place="edit"><svg class="i sm"><use href="#i-edit"/></svg>Modifier</button>
     </div>
+    <!-- Mode d'utilisation (à la place du choix du véhicule d'ABRP) : guidage seul, VE sans planification, planificateur VE -->
+    <div class="mode-card" id="modeCard">
+      <div class="seg mode-seg" data-mode-seg>
+        <button data-v="nav"><svg class="i sm"><use href="#i-nav"/></svg>Guidage</button><button data-v="ev"><svg class="i sm"><use href="#i-bolt"/></svg>VE</button><button data-v="plan"><svg class="i sm"><use href="#i-route"/></svg>Planificateur</button>
+      </div>
+      <div class="mode-desc" data-mode-desc></div>
+      <div class="ev-only">
+        <button class="veh-btn" data-open-veh><svg class="i sm"><use href="#i-car"/></svg><span data-veh-sum></span><svg class="i sm"><use href="#i-chev"/></svg></button>
+        <div class="nv-socrow"><button class="sq" data-soc="-5" aria-label="Moins 5 %">−</button><div class="nv-soc" data-soc-track role="slider" aria-label="Batterie au départ" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><button class="sq" data-soc="5" aria-label="Plus 5 %">+</button></div>
+      </div>
+    </div>
     <div class="results-wrap">
       <div id="searchExtra"></div>
       <div class="results" id="results"></div>
@@ -804,11 +898,19 @@ body.nv-on .recenter { left: 104px; }
     <button class="sq-btn ghost" id="btnOptOk" aria-label="Valider"><svg class="i"><use href="#i-check"/></svg></button>
   </div>
   <div class="scroll">
-    <div class="section-title" style="margin-top:4px">Arrêts recharge</div>
+    <div class="section-title" style="margin-top:4px">Mode</div>
+    <div class="seg mode-seg" data-mode-seg>
+      <button data-v="nav"><svg class="i sm"><use href="#i-nav"/></svg>Guidage</button><button data-v="ev"><svg class="i sm"><use href="#i-bolt"/></svg>VE</button><button data-v="plan"><svg class="i sm"><use href="#i-route"/></svg>Planificateur</button>
+    </div>
+    <div class="ev-only"><div class="section-title">Véhicule</div>
+    <button class="veh-btn" data-open-veh><svg class="i sm"><use href="#i-car"/></svg><span data-veh-sum></span><svg class="i sm"><use href="#i-chev"/></svg></button></div>
+    <div class="plan-only">
+    <div class="section-title">Arrêts recharge</div>
     <div class="seg" id="segStops"><button data-v="optimal">Optimal</button><button data-v="fewer">Moins</button><button data-v="fewest">Minimum</button></div>
 
     <div class="section-title">Charge à l'arrivée <span class="val" id="socVal">5 %</span></div>
     <div class="soc"><div class="fill" id="socFill"></div><div class="knob" id="socKnob"></div><input type="range" id="soc" min="0" max="80" step="1" value="5"></div>
+    </div>
 
     <div class="section-title">Éviter sur le trajet</div>
     <div class="chips" id="avoid" style="flex-wrap:wrap;padding-top:0;overflow:visible">
@@ -818,8 +920,8 @@ body.nv-on .recenter { left: 104px; }
       <button class="chip" data-v="borders"><svg class="i sm"><use href="#i-passport"/></svg>Frontières</button>
     </div>
 
-    <div class="section-title">Réseaux de recharge <button class="link" data-open-filter>Modifier</button></div>
-    <div class="muted-box" id="prefNets">Aucun réseau préféré.</div>
+    <div class="ev-only"><div class="section-title">Réseaux de recharge <button class="link" data-open-filter>Modifier</button></div>
+    <div class="muted-box" id="prefNets">Aucun réseau préféré.</div></div>
   </div>
 </section>
 
@@ -1042,11 +1144,13 @@ body.nv-on .recenter { left: 104px; }
     <div class="pl-peek">
       <div class="pl-load" id="plLoad" hidden><i></i><i></i><small>Calcul des variantes…</small></div>
       <div class="pl-car" id="plCar"></div>
+      <div id="plWarnPeek"></div>
       <div class="pager" id="plPager"></div>
     </div>
     <div class="pl-full">
       <div class="pl-scroll">
         <div id="plSum"></div>
+        <div id="plWarn"></div>
         <div class="tl" id="plTl"></div>
       </div>
       <div class="pl-act">
@@ -1092,7 +1196,30 @@ body.nv-on .recenter { left: 104px; }
     <button class="sq-btn" id="btnVarsX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="vlist" id="varList"></div>
 </section>
+<!-- véhicule : batterie utile, consommation, puissance de charge (modes VE et planificateur) -->
+<section class="sheet hidden ov-sheet" id="sheetVeh">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Véhicule</h2>
+    <button class="sq-btn ok" id="btnVehOk" aria-label="Valider"><svg class="i"><use href="#i-check"/></svg></button></div>
+  <div class="veh-intro" id="vehIntro" hidden>Ces valeurs servent à prévoir la batterie le long du trajet.</div>
+  <div class="veh-rows" id="vehRows"></div>
+  <div class="section-title">Batterie au départ</div>
+  <div class="nv-socrow" style="margin-top:0"><button class="sq" data-soc="-5" aria-label="Moins 5 %">−</button><div class="nv-soc" data-soc-track role="slider" aria-label="Batterie au départ" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><button class="sq" data-soc="5" aria-label="Plus 5 %">+</button></div>
+</section>
+<!-- arrêt de recharge (trajet planifié ou guidage) -->
+<section class="sheet hidden ov-sheet" id="sheetCharge">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><span></span>
+    <button class="sq-btn" id="btnChargeX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="ov-t"><svg class="i" style="color:var(--green)"><use href="#i-bolt"/></svg><span id="chgT"></span></div>
+  <div class="ov-s" id="chgS"></div>
+  <div class="chg-box" id="chgBox"></div>
+  <button class="wide-btn near" id="btnChgOther"><svg class="i"><use href="#i-bolt"/></svg>Choisir une autre borne</button>
+  <button class="link-btn danger" id="btnChgDel">Retirer la recharge</button>
+</section>
 <div class="rt-tip hidden" id="rtTip"></div>
+<!-- masquer le tracé pour lire les routes du fond de carte : toucher = tracé estompé, rester appuyé = tracé caché -->
+<button class="map-btn peek-btn hidden" id="btnPeek" aria-label="Estomper le tracé (rester appuyé : le cacher)" title="Estomper le tracé · rester appuyé (ou touche H) : le cacher"><svg class="i"><use href="#i-eye"/></svg></button>
 <button class="recenter hidden" id="btnRecenter">Recentrer</button>
 
 
@@ -1109,8 +1236,17 @@ body.nv-on .recenter { left: 104px; }
 </div>
 <div class="nv-speed hidden" id="nvSpeed" role="status" aria-label="Vitesse"><b id="nvV">0</b><small>km/h</small><span class="nv-lim" id="nvLim" hidden></span></div>
 <div class="nv-fab hidden" id="nvFab">
+  <button class="map-btn" id="nvLayers" aria-label="Fond de carte"><svg class="i"><use href="#i-layers"/></svg></button>
   <button class="map-btn" id="nvVoice" aria-label="Annonces vocales"><svg class="i"><use href="#i-sound"/></svg></button>
   <button class="map-btn" id="nvView" aria-label="Aperçu du trajet"><svg class="i"><use href="#i-route"/></svg></button>
+</div>
+<div class="nv-lpop hidden" id="nvLayerPop" role="dialog" aria-label="Fond de carte">
+  <div class="lp-tiles" id="lpTiles">
+    <button data-v=""><i class="lp-sw std"></i><span>Standard</span></button>
+    <button data-v="-carto"><i class="lp-sw carto"></i><span>Carto</span></button>
+    <button data-v="liberty"><i class="lp-sw lib"></i><span>Liberty</span></button>
+  </div>
+  <div class="seg" id="lpTheme"><button data-v="auto">Auto</button><button data-v="day">Jour</button><button data-v="night">Nuit</button></div>
 </div>
 <button class="recenter hidden" id="nvRecenter">Recentrer</button>
 <div class="nv-say hidden" id="nvSay" aria-live="polite"></div>
@@ -1203,6 +1339,10 @@ body.nv-on .recenter { left: 104px; }
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
   <symbol id="i-sound-alert" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM17 8v5M17 16.5v.01"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 5.8A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.8 0 3.4-.6 4.7-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2M3.5 3.5l17 17"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 9 4.8-9 4.8-9-4.8z"/><path d="m3 12.5 9 4.8 9-4.8"/><path d="m3 16.4 9 4.8 9-4.8" opacity=".55"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.5h14M4.5 16.5V12l2-5h11l2 5v4.5M4.5 12h15"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17v.01M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
 </svg>
 
@@ -1220,6 +1360,19 @@ body.nv-on .recenter { left: 104px; }
   const toastEl = $('#toast');
   let toastT;
   function toast(msg) { toastEl.textContent = msg; toastEl.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.add('hidden'), 2400); }
+
+  // Mode d'utilisation (choisi à l'accueil ou dans les options du trajet, gardé dans ve:mode) :
+  //   'nav'  : guidage seul, aucune notion électrique (ni bornes, ni batterie)
+  //   'ev'   : voiture électrique sans planification : batterie prévue le long du trajet, recharges choisies par l'utilisateur
+  //   'plan' : planificateur : arrêts de recharge calculés, puis ajustés pendant le guidage
+  let appMode = store.get('mode', 'plan');
+  const isEV = () => appMode !== 'nav', isPlan = () => appMode === 'plan';
+  // véhicule (ve:car) : batterie utile (kWh), consommation (kWh/100 km), puissance de charge max (kW)
+  const VEH_DEF = { kwh: 52, cons: 18, kw: 100 };
+  let veh = { ...VEH_DEF, ...store.get('car', {}) };
+  const perM = () => veh.cons / veh.kwh / 1000;            // % de batterie par mètre
+  let socStart = store.get('navSoc', 100);                  // batterie au départ (même réglage que pendant le guidage)
+  document.body.classList.add('m-' + appMode);
 
   // ---------- Thème & style de carte ----------
   const mq = matchMedia('(prefers-color-scheme: dark)');
@@ -1675,6 +1828,7 @@ body.nv-on .recenter { left: 104px; }
     $('#chipSort').firstChild.textContent = 'Tri : ' + { distance: chMode?.route ? 'sur le trajet' : 'distance', power: 'puissance', stalls: 'points' }[filters.sort] + ' ';
     if (chMode?.route) {
       // pendant le recalcul des variantes (borne ajoutée, étape modifiée) : pas de repli sur la liste autour de moi
+      if (nav) return renderNavRouteCards();
       if (rt?.plan?.vars?.length) return renderRouteCards();
       $('#cards').innerHTML = '<div class="empty"><span class="rt-need busy" style="margin:0">Recalcul du trajet…</span></div>';
       return;
@@ -1720,6 +1874,7 @@ body.nv-on .recenter { left: 104px; }
 
   function refresh() {
     store.set('filters', filters);
+    if (rt?.plan?.vars?.length && isEV() && !nav) { renderPlan({ scroll: false }); }
     if (rt?.plan) updateRouteChargers();
     else updateChargers();
     if (current === 'chargers') renderCards();
@@ -2039,7 +2194,7 @@ body.nv-on .recenter { left: 104px; }
     $('#scrim').classList.toggle('on', name === 'options');
     $('#btnChargers').classList.toggle('on', name === 'chargers');
     if (name === 'chargers') { if (!stations.length) loadStations(); else { loadDetails(); renderCards(); } }
-    syncPad();
+    syncPad(); syncPeek();
   }
   function closeAll() { openSheet(nav ? 'nav' : rt ? 'route' : 'home'); }     // un guidage ou un itinéraire en cours reste affiché
   document.addEventListener('click', e => {
@@ -2087,7 +2242,7 @@ body.nv-on .recenter { left: 104px; }
   $('#avoid').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const v = b.dataset.v;
     plan.avoid = plan.avoid.includes(v) ? plan.avoid.filter(x => x !== v) : [...plan.avoid, v]; renderOpts(); });
   $('#btnOptOk').addEventListener('click', () => { Object.assign(saved, structuredClone(plan)); store.set('plan', saved); renderOpts(); closeAll(); toast('Options enregistrées');
-    if (nav) { nav.S.o.routeOpts = rtOpts(); nav.S.reroute().catch(() => toast('Recalcul impossible')); } else if (rt?.plan) planRoute({ keepSel: true }); });
+    if (nav) { nav.S.o.routeOpts = rtOpts(); nav.S.reroute().catch(() => toast('Recalcul impossible')); } else if (rt?.plan) planRoute({ keepSel: true }); evChanged(); });
   new ResizeObserver(renderOpts).observe($('.soc'));
   renderOpts();
 
@@ -2715,9 +2870,12 @@ body.nv-on .recenter { left: 104px; }
   function setLines(mainLegs, oldLegs) {
     if (nav) return;                                         // guidage : tracé dessiné par navLine()
     const P = rt?.plan, alts = P && !P.busy && !rtDrag && !oldLegs && mainLegs ? P.vars.map((v, k) => k !== P.sel && line(geom(v.legs), 'alt', k)).filter(Boolean) : [];
-    rtData = FC([...alts, oldLegs && line(geom(oldLegs), 'old'), mainLegs && line(geom(mainLegs), 'main')].filter(Boolean));
+    // recharges (modes VE) : la trace principale ne change pas, chaque borne est rejointe par une mini trace secondaire
+    const V = P && !P.busy && !rtDrag && !oldLegs && mainLegs && isEV() ? P.vars[P.sel] : null;
+    const dets = V ? (V.ch || []).filter(c => c.det).map(c => line(c.det.geo, 'det')) : [];
+    rtData = FC([...alts, oldLegs && line(geom(oldLegs), 'old'), mainLegs && line(geom(mainLegs), 'main'), ...dets].filter(Boolean));
     map.getSource('rt')?.setData(rtData);
-    lineStyle();
+    lineStyle(); syncPeek();
     placeLabel(mainLegs && !oldLegs ? geom(mainLegs) : null);
     placeAltTags(alts.length ? mainLegs : null);
   }
@@ -2735,6 +2893,9 @@ body.nv-on .recenter { left: 104px; }
     lay('rt-old', 'rt', ['==', ['get', 'k'], 'old'], { 'line-color': night ? '#9aa3a5' : '#7b8485', 'line-width': w(2.5, 4), 'line-dasharray': [1.5, 1.6] });
     lay('rt-casing', 'rt', ['==', ['get', 'k'], 'main'], { 'line-color': night ? '#1d2c40' : '#ffffff', 'line-width': w(5, 8), 'line-opacity': .9 });
     lay('rt-line', 'rt', ['==', ['get', 'k'], 'main'], { 'line-color': night ? '#7fb2ff' : '#5b9cf2', 'line-width': w(3, 5) });
+    // détour vers une borne : trace secondaire, plus fine et pointillée, sur un liseré blanc
+    lay('rt-det-casing', 'rt', ['==', ['get', 'k'], 'det'], { 'line-color': night ? '#1d2c40' : '#ffffff', 'line-width': w(4.5, 7.5), 'line-opacity': .9 });
+    lay('rt-det', 'rt', ['==', ['get', 'k'], 'det'], { 'line-color': night ? '#6fd08a' : '#1f9d55', 'line-width': w(2.5, 4.2), 'line-dasharray': [1.3, 1] });
     lay('rt-hit', 'rt', ['==', ['get', 'k'], 'main'], { 'line-color': '#000', 'line-opacity': 0, 'line-width': 22 });
     // guidage : partie parcourue en gris par-dessus le tracé bleu (voir navTrail). Tronçons de 10 km avec line-progress :
     // « nav-past » (tronçons déjà roulés, gris) + « nav-cur » (tronçon en cours, dégradé gris → transparent coupé sous la flèche)
@@ -2770,6 +2931,12 @@ body.nv-on .recenter { left: 104px; }
   const START_SVG = BUBBLE('<path transform="translate(4.8 4.6) scale(.6)" d="M12 2 4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" fill="#1a73e8"/>');
   const STOP_SVG = BUBBLE('<path transform="translate(4.2 4.7) scale(.65)" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="#1d1f1f"/>');
   const END_SVG = BUBBLE('<path transform="translate(4.5 4.3) scale(.6)" d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z" fill="#1d1f1f"/>');
+  const CHG_SVG = BUBBLE('<path transform="translate(4.3 4.1) scale(.64)" d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#1f9d55"/>');
+  function chargeMarker(ll, onTap) {
+    const el = document.createElement('div'); el.className = 'rt-stop rt-end rt-chg'; el.innerHTML = CHG_SVG;
+    el.addEventListener('click', e => { e.stopPropagation(); onTap?.(); });
+    return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(ll).addTo(map);
+  }
   function placeLabel(coords) {
     if (!coords || rtDrag || rt?.plan) { rtMk.label?.remove(); return; }
     if (!rtMk.label) { const el = document.createElement('div'); el.className = 'rt-label'; el.textContent = 'Tracé estimé';
@@ -2808,6 +2975,8 @@ body.nv-on .recenter { left: 104px; }
       el.addEventListener('mouseleave', hideTip);
       rtMk.pts.push(m);
     });
+    const V = rt?.plan && !rt.plan.busy && isEV() && pts === rt.pts ? rt.plan.vars[rt.plan.sel] : null;
+    (V?.ch || []).forEach(c => rtMk.pts.push(chargeMarker([c.s.lon, c.s.lat], () => openCharge(c))));
   }
   function clearMarkers() { rtMk.pts.forEach(m => m.remove()); rtMk.pts = []; rtMk.label?.remove(); }
 
@@ -3171,7 +3340,7 @@ body.nv-on .recenter { left: 104px; }
       const m = refs[legOf(a)]; m.set(ref, (m.get(ref) || 0) + len);
     }
     const toll = (path.details?.toll || []).some(([, , v]) => v && !/^no$/i.test(v));
-    return { id, legs, T, D, refs, toll, time: path.time, dist: path.distance, path };     // path : tracé complet, pour le guidage
+    return { id, legs, T, D, refs, toll, idx, time: path.time, dist: path.distance, path };     // path : tracé complet, pour le guidage
   }
   // routes principales d'un ensemble de tronçons (les plus longues d'abord ; > 3 km)
   function topRefs(maps, k = 2) {
@@ -3179,16 +3348,36 @@ body.nv-on .recenter { left: 104px; }
     return [...m].filter(x => x[1] > 3000).sort((a, b) => b[1] - a[1]).slice(0, k).map(x => x[0]);
   }
   // heures de passage : départ (maintenant ou heure choisie), puis chaque étape (arrêt « Rester… » ou « Partir à… »)
+  // modes VE : batterie prévue à chaque étape (x.soc) ; recharges (out.ch) : détour et durée de charge décalent les heures
   function schedule(v) {
     const si = stopIdx(), out = []; let t = rt.depAt || Date.now();
-    si.forEach((i, k) => {
+    const ev = isEV(), R = ev ? vR(v) : null, chs = ev ? (v.ch || []) : [], k = perM();
+    const dOf = i => R.cum[Math.min(R.n - 1, v.idx[i])], tOf = d => GD.pointAt(R, d).t * 1000;
+    let soc = socStart, pos = 0;
+    out.ch = []; out.zero = null;
+    const use = (dd, until) => { const b = soc; soc -= dd * k; if (b > 0 && soc <= 0 && out.zero == null) out.zero = until - Math.max(0, -soc) / k; };
+    si.forEach((i, kk) => {
       const p = rt.pts[i];
-      if (!k) { out.push({ i, p, arr: null, dep: t }); return; }
+      if (!kk) { out.push({ i, p, arr: null, dep: t, soc }); return; }
       let T = 0, D = 0; const refs = [];
-      for (let j = si[k - 1]; j < i; j++) { T += v.T[j]; D += v.D[j]; refs.push(v.refs[j]); }
-      const arr = t + T; let dep = arr;
-      if (k < si.length - 1 && p.stay) dep = p.stay.mode === 'stay' ? arr + p.stay.min * 60000 : p.stay.mode === 'at' ? Math.max(arr, p.stay.at) : arr;
-      out.push({ i, p, arr, dep, legT: T, legD: D, via: topRefs(refs) });
+      for (let j = si[kk - 1]; j < i; j++) { T += v.T[j]; D += v.D[j]; refs.push(v.refs[j]); }
+      let extra = 0, x0 = null;
+      if (ev) {
+        const a = dOf(si[kk - 1]), b = dOf(i);
+        for (const c of chs) {
+          if (c.d < a || c.d >= b) continue;
+          const half = (c.det ? c.det.extraD : 2 * c.off) / 2, halfT = (c.det ? c.det.extraT : 2 * c.off / 14) * 500;
+          const arr = t + (tOf(c.d) - tOf(a)) + extra + halfT;
+          use(c.d - pos + half, c.d);
+          const socA = soc, socB = Math.max(Math.round(socA), c.socB), min = socB > socA ? chargeMin(socA, socB, c.s.kw) : 0;
+          out.ch.push({ c, leg: kk, arr, dep: arr + min * 60000, socA, socB, min });
+          soc = socB; pos = c.d; use(half, c.d); extra += 2 * halfT + min * 60000;
+        }
+        use(b - pos, b); pos = b; x0 = soc;
+      }
+      const arr = t + T + extra; let dep = arr;
+      if (kk < si.length - 1 && p.stay) dep = p.stay.mode === 'stay' ? arr + p.stay.min * 60000 : p.stay.mode === 'at' ? Math.max(arr, p.stay.at) : arr;
+      out.push({ i, p, arr, dep, legT: T, legD: D, via: topRefs(refs), soc: x0 });
       t = dep;
     });
     return out;
@@ -3274,7 +3463,7 @@ body.nv-on .recenter { left: 104px; }
   // choisir une variante : tracé, bulles, carrousel, frise, liste des bornes
   function applyVar(k, { fit = false, scroll = true } = {}) {
     const P = rt?.plan; if (!P || !P.vars[k]) return;
-    P.sel = k; rt.legs = P.vars[k].legs.slice();
+    P.sel = k; rt.legs = P.vars[k].legs.slice(); chargesAll();
     setLines(rt.legs); placePoints(); renderPlan({ scroll }); updateRouteChargers();
     if (fit) fitRoute(); else if (!sheets.route.classList.contains('expanded') && !routeVisible()) fitRoute();
     if (current === 'chargers' && chMode?.route) renderCards();
@@ -3329,21 +3518,28 @@ body.nv-on .recenter { left: 104px; }
       $('#plSum').innerHTML = '<div class="pl-load"><i></i><i></i><small>Calcul du trajet…</small></div>'; $('#plTl').innerHTML = '';
       syncPad(); return;
     }
+    chargesAll();
     const sch = P.vars.map(schedule);
-    car.innerHTML = P.vars.map((v, k) => `<button class="pl-card" data-var="${k}">${varHead(v, sch[k], k, v.toll ? '<span class="pl-tag">Péages</span>' : '')}</button>`).join('');
+    car.innerHTML = P.vars.map((v, k) => `<button class="pl-card" data-var="${k}">${varHead(v, sch[k], k, (v.toll ? '<span class="pl-tag">Péages</span>' : '') + evMeta(v, sch[k]))}</button>`).join('');
     $('#plPager').innerHTML = P.vars.length > 1 ? P.vars.map((_, k) => `<i class="${k === P.sel ? 'on' : ''}"></i>`).join('') : '';
     if (scroll && !busy) carGo(P.sel);
     const v = P.vars[P.sel], s = sch[P.sel];
-    $('#plSum').innerHTML = `<div class="pl-card">${varHead(v, s, P.sel, `<span class="pl-tag${v.toll ? '' : ' ok'}">${v.toll ? 'Péages' : 'Sans péage'}</span>`)}</div>`;
+    $('#plSum').innerHTML = `<div class="pl-card">${varHead(v, s, P.sel, `<span class="pl-tag${v.toll ? '' : ' ok'}">${v.toll ? 'Péages' : 'Sans péage'}</span>` + evMeta(v, s))}</div>`;
+    const warn = evWarn(v, s);
+    $('#plWarn').innerHTML = warn; $('#plWarnPeek').innerHTML = warn;
+    const chRow = x => `<button class="tl-chg${x.c.user ? '' : ' auto'}" data-chg="${x.c.s.id}"><svg class="i ic"><use href="#i-bolt"/></svg>
+        <span class="nm">${esc(x.c.s.net)}</span><span class="tm">${hhmm(x.arr)}<small>→ ${hhmm(x.dep)}</small></span><span class="more"><svg class="i sm"><use href="#i-vert"/></svg></span>
+        <span class="sub"><b>${Math.max(0, Math.round(x.socA))} % → ${x.socB} %</b> · ${x.min} min · ${x.c.s.kw || '?'} kW${x.c.det && x.c.det.extraT > 60 ? ` · détour +${Math.round(x.c.det.extraT / 60)} min` : ''}</span></button>`;
     $('#plTl').innerHTML = s.map((x, k) => {
       const first = !k, last = k === s.length - 1, p = x.p;
       const icon = first ? (p.icon === 'locate' ? 'locate' : 'pin') : last ? 'flag' : p.icon === 'bolt' ? 'bolt' : 'pin';
       const stay = !first && !last && x.dep > x.arr + 30000 ? `<b>Arrêt ${fmtLong(x.dep - x.arr)}</b>` : '';
-      const sub = [stay, esc(subOf(p))].filter(Boolean).join(' · ');
+      const sub = [stay, x.soc != null && !first ? batHtml(x.soc) : '', esc(subOf(p))].filter(Boolean).join(' · ');
       const tm = first ? `${hhmm(x.dep)}<small>départ</small>` : last ? `${hhmm(x.arr)}<small>arrivée</small>`
         : stay ? `${hhmm(x.arr)}<small>→ ${hhmm(x.dep)}</small>` : hhmm(x.arr);
       const leg = first ? '' : `<div class="tl-leg"><span>${fmtLong(x.legT)} · ${fmtKm(x.legD)}</span>${x.via.length ? `<span class="via">par ${esc(x.via.join(', '))}</span>` : ''}</div>`;
-      return leg + `<button class="tl-stop" data-stop="${x.i}"><svg class="i ic${icon === 'locate' ? ' blue' : ''}"><use href="#i-${icon}"/></svg>
+      const chg = s.ch.filter(c => c.leg === k).map(c => chRow(c) + '<div class="tl-leg chg"></div>').join('');
+      return leg + chg + `<button class="tl-stop" data-stop="${x.i}"><svg class="i ic${icon === 'locate' ? ' blue' : ''}"><use href="#i-${icon}"/></svg>
         <span class="nm">${esc(p.name || p.label || '')}</span><span class="tm">${tm}</span><span class="more"><svg class="i sm"><use href="#i-vert"/></svg></span>
         ${sub ? `<span class="sub">${sub}</span>` : ''}</button>`;
     }).join('');
@@ -3404,7 +3600,11 @@ body.nv-on .recenter { left: 104px; }
     if (Math.abs(car.scrollLeft - left) < 2) return;          // déjà en place : pas de défilement, donc pas de verrou
     carLock = true; car.scrollTo({ left, behavior: now ? 'instant' : 'smooth' });
   };
-  $('#plTl').addEventListener('click', e => { const b = e.target.closest('[data-stop]'); if (b) openStop(+b.dataset.stop); });
+  $('#plTl').addEventListener('click', e => {
+    const c = e.target.closest('[data-chg]'); if (c) { const x = (curVar().ch || []).find(q => q.s.id === +c.dataset.chg); if (x) openCharge(x); return; }
+    const b = e.target.closest('[data-stop]'); if (b) openStop(+b.dataset.stop);
+  });
+  $('#rtPlan').addEventListener('click', e => { const b = e.target.closest('[data-warn-ch]'); if (b) { chMode = { route: true }; openSheet('chargers'); } });
 
   // ----- Fiches posées par-dessus le trajet -----
   function openOv(id) { $$('.ov-sheet').forEach(x => x.classList.toggle('hidden', x.id !== id)); $('#scrim').classList.add('on', 'ov'); }
@@ -3490,7 +3690,7 @@ body.nv-on .recenter { left: 104px; }
 
   // bornes le long du tracé choisi sur la carte (vide hors trajet planifié)
   function updateRouteChargers() {
-    const on = !!(rt?.plan?.vars?.length && !rt.plan.busy && stations.length);
+    const on = !!(rt?.plan?.vars?.length && !rt.plan.busy && stations.length) && isEV();
     const list = on ? alongRoute().map(x => x.s) : [];
     const had = rtChIds.size > 0; rtChIds = new Set(list.map(s => s.id));
     rtChData = on ? toGeoJSON(list, RT_CH) : { type: 'FeatureCollection', features: [] };
@@ -3526,12 +3726,14 @@ body.nv-on .recenter { left: 104px; }
     const si = stopIdx(), list = alongRoute();
     const sorts = { distance: (a, b) => a.km - b.km, power: (a, b) => b.s.kw - a.s.kw || a.km - b.km, stalls: (a, b) => b.s.stalls - a.s.stalls || a.km - b.km };
     list.sort(sorts[filters.sort] || sorts.distance);
-    const isStop = s => rt.pts.some(p => !p.via && hav(xy(p), [s.lon, s.lat]) < 80);
+    const V = curVar(), chs = isEV() ? V.ch || [] : [];
+    const isStop = s => rt.pts.some(p => !p.via && hav(xy(p), [s.lon, s.lat]) < 80) || chs.some(c => c.s.id === s.id);
     const card = ({ s, km, off }) => {
       const det = off < 300 ? 'sur le trajet' : `détour +${Math.max(1, Math.round(off * 2 / 1000 / 45 * 60))} min`, added = isStop(s);
+      const sp = isEV() ? socAlong(V, km + off) : null;
       return `<article class="ccard${added ? ' added' : ''}">
         <div class="net" title="${esc(s.net)}">${esc(s.net)}</div>
-        <div class="go"><button class="sq-btn" data-add="${s.id}" aria-label="${added ? 'Déjà au trajet' : 'Ajouter au trajet'}"><svg class="i"><use href="#i-${added ? 'check' : 'plus'}"/></svg></button><small><b>km ${Math.round(km / 1000)}</b>${det}</small></div>
+        <div class="go"><button class="sq-btn" data-add="${s.id}" aria-label="${added ? 'Déjà au trajet' : 'Ajouter au trajet'}"><svg class="i"><use href="#i-${added ? 'check' : 'plus'}"/></svg></button><small><b>km ${Math.round(km / 1000)}</b>${det}${sp != null ? `<span class="soc-p${sp < 10 ? ' low' : ''}">${Math.max(0, Math.round(sp))} %</span>` : ''}</small></div>
         ${s.site ? `<div class="site">${esc(s.site)}</div>` : ''}
         <div class="addr">${esc(s.addr || '—')}</div>
         <div class="meta">${powerHtml(s)}${availHtml(s)}</div>
@@ -3549,6 +3751,8 @@ body.nv-on .recenter { left: 104px; }
   }
   // borne ajoutée comme étape, au meilleur endroit du trajet (le trajet planifié est recalculé)
   function addChargerStop(s) {
+    if (nav && isEV()) { closeAll(); return navAddCharge(s); }      // pendant le guidage : détour, la trace principale ne change pas
+    if (!nav && rt?.plan?.vars?.length && isEV()) return addPlanCharge(s);
     if (nav) { navAddStop({ name: s.net, label: [s.site, s.addr].filter(Boolean).join(', ') || s.net, lon: s.lon, lat: s.lat, icon: 'bolt' }); return closeAll(); }
     if (!rt?.legs) return;
     if (rt.pts.some(p => !p.via && hav(xy(p), [s.lon, s.lat]) < 80)) return toast('Cette borne est déjà une étape');
@@ -3627,10 +3831,20 @@ body.nv-on .recenter { left: 104px; }
     GD.voice.unlock();                                        // dans le geste « Démarrer » : sinon iOS reste muet
     // étapes après le départ (les points de passage n'en sont pas), repérées par leur rang dans les points demandés
     const after = rt.pts.map((p, i) => ({ p, i })).filter(x => x.i > 0 && !x.p.via);
-    const stops = after.map(({ p, i }, k) => ({ name: p.name || p.label || 'Étape', label: p.label, lon: p.lon, lat: p.lat, icon: p.icon, wp: i, final: k === after.length - 1 }));
+    const R0 = vR(v);
+    const stops = after.map(({ p, i }, k) => ({ name: p.name || p.label || 'Étape', label: p.label, lon: p.lon, lat: p.lat, icon: p.icon, bi: Math.min(R0.n - 1, v.idx[i]), final: k === after.length - 1 }));
     nav = { follow: true, view: 'follow', st: null, zoom: Math.max(15, map.getZoom()), last: performance.now(), raf: 0, freeT: 0, mi: null,
-      odo: 0, bat: { soc: store.get('navSoc', 100), odo: 0 } };
-    nav.S = new GD.Session({ path: v.path, stops, routeOpts: rtOpts(), sim: SIM, onState: navState, onEvent: navEvent });
+      odo: 0, bat: { soc: socStart, odo: 0 }, dets: [], chNo: new Set(rt.chNo || []), rpSeq: 0 };
+    // trajet suivi = trace principale (variante choisie) + détours vers les bornes de recharge (modes VE)
+    nav.base = { path: v.path, R: R0, stops };
+    if (isEV()) for (const c of v.ch || []) {
+      const q = chargeStop(c);
+      if (c.det) nav.dets.push({ det: c.det, stop: q });
+      else if (!c.detFail) stops.push({ ...q, bi: GD.segAt(R0, c.d) });
+    }
+    stops.sort((a, b) => a.bi - b.bi);
+    const C = composePath(nav.base, nav.dets);
+    nav.S = new GD.Session({ path: C.path, stops: C.stops, routeOpts: rtOpts(), sim: SIM, onState: navState, onEvent: navEvent });
     if (SIM) window.__nav = nav;                            // simulation : accès pour les tests
     document.body.classList.add('nav');
     clearMarkers(); placeAltTags(null); hideTip(); closeOv();
@@ -3652,7 +3866,8 @@ body.nv-on .recenter { left: 104px; }
   function stopNav() {
     if (!nav) return;
     const N = nav; nav = null;
-    N.S.stop(); cancelAnimationFrame(N.raf); clearTimeout(N.freeT); N.car.remove(); N.marks?.forEach(m => m.remove());
+    N.S.stop(); cancelAnimationFrame(N.raf); clearTimeout(N.freeT); clearTimeout(N.rpT); N.car.remove(); N.marks?.forEach(m => m.remove());
+    closeLayers();
     N.lock?.release?.().catch(() => {});
     navTraceData = FC([]); map.getSource('nav-trace')?.setData(navTraceData);
     ['nav-past', 'nav-cur'].forEach(id => map.getLayer(id) && map.setFilter(id, ['==', ['get', 'i'], -1]));
@@ -3741,7 +3956,8 @@ body.nv-on .recenter { left: 104px; }
   function navLine() {
     if (!nav) return;
     const R = nav.S.R, n = R.c.length;
-    rtData = FC([line(R.c, 'main')]);
+    // la trace principale reste dessinée telle quelle ; les détours de recharge par-dessus, en trace secondaire
+    rtData = FC([line(nav.dets.length ? nav.base.R.c : R.c, 'main'), ...nav.dets.map(x => line(x.det.geo, 'det'))]);
     map.getSource('rt')?.setData(rtData);
     // longueurs Mercator cumulées
     const merc = new Float64Array(n);
@@ -3782,6 +3998,7 @@ body.nv-on .recenter { left: 104px; }
   function navMarkers() {
     nav.marks?.forEach(m => m.remove());
     nav.marks = nav.S.remainingStops().map(q => {
+      if (q.charge) return chargeMarker([q.lon, q.lat], () => openNavCharge(q.sid));
       const el = document.createElement('div'); el.className = 'rt-stop rt-end'; el.innerHTML = q.final ? END_SVG : STOP_SVG;
       return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([q.lon, q.lat]).addTo(map);
     });
@@ -3791,17 +4008,19 @@ body.nv-on .recenter { left: 104px; }
   // Pas encore de profil véhicule : consommation moyenne fixe (BAT_KWH_KM) sur une batterie de BAT_KWH. Le niveau se
   // règle avec la pastille ou la barre (−, +, glisser) ; il baisse ensuite avec la distance roulée, et le niveau prévu
   // à chaque arrêt en est déduit. Dernier niveau réglé gardé dans le navigateur (ve:navSoc).
-  const BAT_KWH = 52, BAT_KWH_KM = .18, SOC_PER_M = BAT_KWH_KM / BAT_KWH * 100 / 1000;
-  const socNow = () => !nav ? 100 : Math.max(0, Math.min(100, nav.bat.soc - (nav.odo - nav.bat.odo) * SOC_PER_M));
-  const socAt = d => Math.max(0, socNow() - d * SOC_PER_M);
+  // consommation : profil du véhicule (fiche « Véhicule », ve:car) ; hors guidage, le niveau réglé est la batterie au départ
+  const socNow = () => !nav ? socStart : Math.max(0, Math.min(100, nav.bat.soc - (nav.odo - nav.bat.odo) * perM()));
+  const socAt = d => Math.max(0, socNow() - d * perM());
   const BAT_SVG = p => `<svg viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="21" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="23" y="4.5" width="2.5" height="5" rx="1" fill="currentColor"/><rect x="3.5" y="3.5" width="${Math.max(1, 15 * p / 100).toFixed(1)}" height="7" rx="1.2" fill="currentColor"/></svg>`;
-  const batHtml = (p, pill = false) => pill ? `${BAT_SVG(p)}${Math.round(p)} %` : `<span class="nv-batv${p < 10 ? ' low' : ''}">${BAT_SVG(p)}${Math.round(p)} %</span>`;
-  function setSoc(v) {
-    if (!nav) return;
-    nav.bat = { soc: Math.max(0, Math.min(100, Math.round(v))), odo: nav.odo };
-    store.set('navSoc', nav.bat.soc);
-    renderSoc(); $('#nvBat').innerHTML = batHtml(socNow(), true); renderNavSheet();
-    if (!$('#sheetNavStops').classList.contains('hidden')) renderNavStops();
+  const batHtml = (p, pill = false) => !isEV() ? '' : pill ? `${BAT_SVG(p)}${Math.round(p)} %` : `<span class="nv-batv${p < 10 ? ' low' : ''}">${BAT_SVG(p)}${Math.max(0, Math.round(p))} %</span>`;
+  // quiet : réglage automatique (recharge atteinte) : pas de nouvelle planification
+  function setSoc(v, { quiet = false } = {}) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    socStart = v; store.set('navSoc', v);
+    if (nav) nav.bat = { soc: v, odo: nav.odo };
+    renderSoc();
+    if (nav) { $('#nvBat').innerHTML = batHtml(socNow(), true); renderNavSheet(); if (!$('#sheetNavStops').classList.contains('hidden')) renderNavStops(); }
+    if (!quiet) evChanged();
   }
   function renderSoc() {
     const p = Math.round(socNow());
@@ -3810,12 +4029,12 @@ body.nv-on .recenter { left: 104px; }
   }
   $('#nvBat').addEventListener('click', () => { renderSoc(); openOv('sheetNavBat'); });
   $('#btnNavBatX').addEventListener('click', closeOv);
-  document.addEventListener('click', e => { const b = e.target.closest('[data-soc]'); if (b && nav) setSoc(socNow() + +b.dataset.soc); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-soc]'); if (b) setSoc(socNow() + +b.dataset.soc); });
   // barre : toucher ou glisser pour régler le niveau
   {
     let tr = null;
     const at = e => { const r = tr.getBoundingClientRect(); setSoc((e.clientX - r.left) / r.width * 100); };
-    document.addEventListener('pointerdown', e => { const t = e.target.closest('[data-soc-track]'); if (!t || !nav) return; tr = t; t.classList.add('drag'); t.setPointerCapture(e.pointerId); at(e); });
+    document.addEventListener('pointerdown', e => { const t = e.target.closest('[data-soc-track]'); if (!t) return; tr = t; t.classList.add('drag'); t.setPointerCapture(e.pointerId); at(e); });
     document.addEventListener('pointermove', e => { if (tr) at(e); });
     const end = () => { tr?.classList.remove('drag'); tr = null; };
     document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
@@ -3878,7 +4097,7 @@ body.nv-on .recenter { left: 104px; }
     $('#nvSub').textContent = st.arrived ? `à ${hhmm(now)}` : st.rerouting ? 'Recalcul en cours…' : `${hhmm(now + st.nextT * 1000)} · ${GD.fmtDist(st.nextD)}`;
     const num = nav.S.reached + 1;
     // comme ABRP : prochain arrêt et batterie prévue à son arrivée
-    $('#nvNext').innerHTML = st.arrived ? '' : `${nx.final ? '<svg class="i"><use href="#i-flag"/></svg>' : '<svg class="i"><use href="#i-pin"/></svg>'}<span>${esc(nx.name || '')}</span>${batHtml(socAt(st.nextD))}`;
+    $('#nvNext').innerHTML = st.arrived ? '' : `<svg class="i"${nx.charge ? ' style="color:var(--green)"' : ''}><use href="#i-${nx.final ? 'flag' : nx.charge ? 'bolt' : 'pin'}"/></svg><span>${esc(nx.name || '')}</span>${batHtml(socAt(st.nextD))}${nx.charge && isEV() ? `<small>→ ${nx.charge.socB} %</small>` : ''}`;
     $('#nvDone').hidden = !st.arrived;
     if (!sheets.nav.classList.contains('expanded')) return;
     renderSoc();
@@ -3887,7 +4106,7 @@ body.nv-on .recenter { left: 104px; }
     let h = '';
     if (rest.length && !st.arrived) {
       if (mid.length) h += `<button class="nv-row" data-nv-stops><svg class="i"><use href="#i-pin"/></svg><div class="nm"><b>${mid.length} arrêt${mid.length > 1 ? 's' : ''}</b></div><svg class="i sm"><use href="#i-down"/></svg></button>`;
-      h += `<button class="nv-row" data-nv-stops><svg class="i"><use href="#i-flag"/></svg><div class="nm"><b>${esc(dest.name)}</b><small>${batHtml(socAt(dest.inD))}</small></div><span class="tm">${hhmm(now + dest.inT * 1000)}</span></button>`;
+      h += `<button class="nv-row" data-nv-stops><svg class="i"><use href="#i-flag"/></svg><div class="nm"><b>${esc(dest.name)}</b><small>${batHtml(navSocAt(rest, rest.length - 1))}</small></div><span class="tm">${hhmm(now + dest.inT * 1000 + navChargeMs(rest, rest.length - 1))}</span></button>`;
     } else h = `<div class="nv-row"><svg class="i"><use href="#i-flag"/></svg><div class="nm"><b>${esc(dest.name || '')}</b><small>Arrivé à ${hhmm(now)}</small></div></div>`;
     if ($('#nvCard').innerHTML !== h) $('#nvCard').innerHTML = h;
   }
@@ -3897,10 +4116,12 @@ body.nv-on .recenter { left: 104px; }
     const now = Date.now(), num0 = nav.S.reached + 1;
     $('#nvStops').innerHTML = st.stops.map((q, k) => {
       const p = st.stops[k - 1], leg = k ? `<div class="nv-leg">${fmtDur((q.inT - p.inT) * 1000)} · ${GD.fmtDist(q.inD - p.inD)}</div>` : '';
-      return leg + `<div class="nv-stop"><div class="t">${q.final ? '<svg class="i"><use href="#i-flag"/></svg>' : '<svg class="i"><use href="#i-pin"/></svg>'}<span>${esc(q.name)}</span><b>${hhmm(now + q.inT * 1000)}</b></div>
-        <small>${q.final ? 'Arrivée' : 'Étape ' + (num0 + k)} · dans ${GD.fmtDist(q.inD)}</small>
-        <small>${batHtml(socAt(q.inD))}</small>
-        ${q.final ? '' : `<button class="x" data-nv-del="${k}">Retirer l'étape</button>`}</div>`;
+      const soc = navSocAt(st.stops, k), ch = q.charge && isEV();
+      const what = q.final ? 'Arrivée' : ch ? `Recharge jusqu'à ${q.charge.socB} % · ~${chargeMin(soc, q.charge.socB, q.charge.kw)} min` : 'Étape ' + (num0 + k);
+      return leg + `<div class="nv-stop"><div class="t"><svg class="i"${ch ? ' style="color:var(--green)"' : ''}><use href="#i-${q.final ? 'flag' : ch ? 'bolt' : 'pin'}"/></svg><span>${esc(q.name)}</span><b>${hhmm(now + q.inT * 1000 + navChargeMs(st.stops, k))}</b></div>
+        <small>${what} · dans ${GD.fmtDist(q.inD)}</small>
+        <small>${batHtml(soc)}</small>
+        ${q.final ? '' : ch ? `<button class="x" data-nv-chdel="${q.sid}">Retirer la recharge</button>` : `<button class="x" data-nv-del="${k}">Retirer l'étape</button>`}</div>`;
     }).join('');
   }
   function setNavExpanded(on) {
@@ -3924,7 +4145,10 @@ body.nv-on .recenter { left: 104px; }
     if (e.target.closest('[data-nv-stops]')) { renderNavStops(); openOv('sheetNavStops'); }
   });
   $('#btnNavStopsX').addEventListener('click', closeOv);
-  $('#nvStops').addEventListener('click', e => { const b = e.target.closest('[data-nv-del]'); if (b) { closeOv(); navSkip(+b.dataset.nvDel); } });
+  $('#nvStops').addEventListener('click', e => {
+    const c = e.target.closest('[data-nv-chdel]'); if (c) { closeOv(); return navRemoveCharge(+c.dataset.nvChdel); }
+    const b = e.target.closest('[data-nv-del]'); if (b) { closeOv(); navSkip(+b.dataset.nvDel); }
+  });
 
   // ----- Étapes pendant le guidage : passer, retirer, ajouter (recalcul depuis la position) -----
   function navSkip(k) {
@@ -3969,12 +4193,463 @@ body.nv-on .recenter { left: 104px; }
       $('#nvSay').textContent = data; $('#nvSay').classList.remove('hidden');
       clearTimeout(sayT); sayT = setTimeout(() => $('#nvSay').classList.add('hidden'), 3500);
     }
-    if (type === 'rerouted' && data?.path) { navLine(); navMarkers(); if (nav.view === 'overview') { nav.view = 'follow'; $('#nvView').click(); } }
+    if (type === 'rerouted' && data?.path) {
+      // recalcul complet (écart, étape ajoutée / retirée) : il passe par les bornes restantes, qui sont désormais sur la trace principale
+      nav.base = { path: data.path, R: nav.S.R, stops: nav.S.R.stops.map(q => ({ ...q, bi: q.ci })) }; nav.dets = [];
+      navLine(); navMarkers(); if (nav.view === 'overview') { nav.view = 'follow'; $('#nvView').click(); } }
     if (type === 'reroutefail' && data.why !== 'user') toast('Recalcul impossible : nouvel essai dans 10 s');
-    if (type === 'stop') { toast(`Étape atteinte : ${data.name}`); navMarkers(); }
+    if (type === 'stop' && data.charge && isEV()) {      // à la borne : batterie supposée chargée jusqu'au niveau prévu (réglable)
+      setSoc(Math.max(socNow(), data.charge.socB), { quiet: true });
+      toast(`Recharge : batterie comptée à ${Math.round(socNow())} % (réglable)`); navMarkers();
+    } else if (type === 'stop') { toast(`Étape atteinte : ${data.name}`); navMarkers(); }
     if (type === 'arrive') { navMarkers(); renderBanner(); renderNavSheet(); }
     if (type === 'denied') toast('Position refusée : le guidage a besoin de la localisation');
   }
+
+  // ---------- Modes, véhicule et recharges (VE sans planification, planificateur) ----------
+  // Recharges : la trace principale (variante choisie) ne change jamais quand on ajoute ou retire une borne. Chaque borne
+  // est rejointe par un détour calculé à part (1 requête : point du tracé avant la borne → borne → point après, avec les caps
+  // pour ne pas faire demi-tour), réduit à la portion qui quitte réellement le tracé : c'est la « trace secondaire ».
+  // Le guidage suit le tracé recomposé (principal jusqu'à la sortie, détour, principal après le retour) : ajouter ou retirer
+  // une borne pendant le guidage ne recalcule rien d'autre (retrait : aucune requête).
+  const MODE_TXT = { nav: 'Itinéraire et guidage, sans aucune notion de recharge.',
+    ev: 'Batterie prévue tout au long du trajet ; vous choisissez vos recharges.',
+    plan: 'Arrêts de recharge planifiés, puis ajustés pendant le trajet.' };
+  function setMode(m) {
+    if (!MODE_TXT[m]) return;
+    const was = appMode; appMode = m; store.set('mode', m);
+    document.body.classList.remove('m-nav', 'm-ev', 'm-plan'); document.body.classList.add('m-' + m);
+    $$('[data-mode-seg]').forEach(x => setSeg(x, m)); $$('[data-mode-desc]').forEach(x => { x.textContent = MODE_TXT[m]; });
+    setChVis(); renderVehSum(); renderSoc();
+    // première fois en mode VE : on demande les informations du véhicule
+    if (m !== 'nav' && was !== m && !store.get('car', null)) openVeh(true);
+    if (nav) { navLine(); renderBanner(); renderNavSheet(); }
+    evChanged(true); syncPad();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-mode-seg] button'); if (b) { navigator.vibrate?.(10); setMode(b.dataset.v); }
+    if (e.target.closest('[data-open-veh]')) openVeh(false);
+  });
+  // un réglage électrique a changé (mode, véhicule, batterie, options) : prévisions et recharges recalculées
+  let evT = 0;
+  function evChanged(now = false) {
+    clearTimeout(evT);
+    evT = setTimeout(() => {
+      if (nav) { renderNavSheet(); navMarkers(); if (!$('#sheetNavStops').classList.contains('hidden')) renderNavStops(); navReplanSoon(); }
+      else if (rt?.plan?.vars?.length && !rt.plan.busy) { renderPlan({ scroll: false }); setLines(rt.legs); placePoints(); updateRouteChargers(); }
+      if (current === 'chargers' && chMode?.route) renderCards();
+    }, now ? 0 : 400);
+  }
+
+  // ----- Véhicule -----
+  const VEH_F = [
+    { k: 'kwh', lb: 'Batterie utile', sub: 'capacité réellement utilisable', u: 'kWh', step: 1, min: 10, max: 200 },
+    { k: 'cons', lb: 'Consommation', sub: 'moyenne, autoroute comprise', u: 'kWh/100 km', step: .5, min: 8, max: 40 },
+    { k: 'kw', lb: 'Charge rapide max', sub: 'puissance acceptée par la voiture', u: 'kW', step: 10, min: 20, max: 350 },
+  ];
+  const num = v => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  function renderVehSum() { $$('[data-veh-sum]').forEach(x => { x.textContent = `${num(veh.kwh)} kWh · ${num(veh.cons)} kWh/100 km · ${veh.kw} kW`; }); }
+  function renderVeh() {
+    $('#vehRows').innerHTML = VEH_F.map(f => `<div class="veh-row"><div class="lb">${f.lb}<small>${f.sub}</small></div>
+      <button class="sq" data-veh="${f.k}" data-d="-1" aria-label="Moins">−</button><b>${num(veh[f.k])}<small>${f.u}</small></b><button class="sq" data-veh="${f.k}" data-d="1" aria-label="Plus">+</button></div>`).join('');
+  }
+  function openVeh(intro) { store.set('car', veh); $('#vehIntro').hidden = !intro; renderVeh(); renderSoc(); openOv('sheetVeh'); }
+  $('#vehRows').addEventListener('click', e => {
+    const b = e.target.closest('[data-veh]'); if (!b) return;
+    const f = VEH_F.find(x => x.k === b.dataset.veh);
+    veh[f.k] = Math.max(f.min, Math.min(f.max, Math.round((veh[f.k] + f.step * +b.dataset.d) * 10) / 10));
+    store.set('car', veh); renderVeh(); renderVehSum(); evChanged();
+  });
+  $('#btnVehOk').addEventListener('click', closeOv);
+
+  // ----- Calculs : bornes le long d'un tracé, durée de charge, planification -----
+  const vR = v => v.R || (v.R = GD.prepare(v.path, []));     // tracé préparé (distances et temps cumulés)
+  // durée de charge (min) de a % à b % : puissance de la borne plafonnée par la voiture, qui baisse au-delà de 50 puis 80 %
+  function chargeMin(a, b, kw) {
+    const P = Math.max(7, Math.min(kw || 50, veh.kw)); let h = 0;
+    for (let x = Math.max(0, Math.floor(a)); x < b; x++) {
+      const f = x < 50 ? .95 : x < 80 ? .95 - (x - 50) * .012 : Math.max(.15, .59 - (x - 80) * .022);
+      h += veh.kwh / 100 / (P * f);
+    }
+    return Math.round(h * 60 + 3);
+  }
+  // stations (filtres de l'utilisateur) à moins de `corridor` m du tracé R entre les distances d0 et d1 : { s, d, off }
+  const alongCache = new WeakMap();
+  function alongR(R, d0, d1, corridor, fastOnly) {
+    const key = [d0 | 0, d1 | 0, corridor, fastOnly, stations.length, JSON.stringify(filters)].join('|'), hit = alongCache.get(R);
+    if (hit?.key === key) return hit.list;
+    const S = []; let last = -1e9;
+    for (let i = GD.segAt(R, Math.max(0, d0)); i < R.n; i++) { const d = R.cum[i]; if (d > d1 + 500) break; if (d - last >= 250 || i === R.n - 1) { S.push(i); last = d; } }
+    const out = [];
+    if (S.length) {
+      let w = 180, e = -180, so = 90, no = -90;
+      for (const i of S) { const p = R.c[i]; w = Math.min(w, p[0]); e = Math.max(e, p[0]); so = Math.min(so, p[1]); no = Math.max(no, p[1]); }
+      const K = Math.cos((so + no) / 2 * Math.PI / 180), mg = corridor / 111195 + .005;
+      for (const s of filtered()) {
+        if (fastOnly && !isFast(s)) continue;
+        if (s.lon < w - mg / K || s.lon > e + mg / K || s.lat < so - mg || s.lat > no + mg) continue;
+        let best = Infinity, at = 0;
+        for (const i of S) { const p = R.c[i], q = ((s.lon - p[0]) * K) ** 2 + (s.lat - p[1]) ** 2; if (q < best) { best = q; at = i; } }
+        if (Math.sqrt(best) * 111195 > corridor + 300) continue;
+        const m = GD.project(R, [s.lon, s.lat], R.cum[at] - 400, R.cum[at] + 400);
+        if (m.off <= corridor && m.s >= d0 && m.s <= d1) out.push({ s, d: m.s, off: m.off });
+      }
+    }
+    alongCache.set(R, { key, list: out });
+    return out;
+  }
+  // Planificateur (comme ABRP, simplifié) : on roule tant que la batterie suffit ; sinon on choisit, parmi les bornes rapides
+  // atteignables avec RESERVE % à l'arrivée, la plus lointaine en favorisant les fortes puissances et les bornes libres, puis on
+  // charge juste ce qu'il faut pour la suite (+3 %), plafonné selon « Arrêts recharge » (Optimal 80 %, Moins 90 %, Minimum 100 %).
+  // fixed : recharges choisies par l'utilisateur (gardées, leur niveau de charge est calculé) ; no : bornes écartées.
+  const RESERVE = 10, CAP = { optimal: 80, fewer: 90, fewest: 100 };
+  function planCharges(R, { d0 = 0, soc0 = socStart, fixed = [], no = new Set() } = {}) {
+    const k = perM(), cap = CAP[saved.stops] || 80, fin = saved.soc, out = [];
+    const cands = alongR(R, d0, R.total, 3000, true).filter(x => !no.has(x.s.id));
+    fixed = fixed.filter(c => c.d > d0).sort((a, b) => a.d - b.d);
+    const kwB = kw => (kw >= 150 ? 30000 : kw >= 100 ? 15000 : 0) * (saved.stops === 'optimal' ? 1.5 : 1);
+    const avB = s => ({ free: 6000, busy: -20000, none: 0 })[avail(s)];
+    // niveau à atteindre à la borne (distance d) pour aller jusqu'au point suivant (recharge fixée ou arrivée)
+    const target = (d, off, socA) => {
+      const nf = fixed.find(c => c.d > d + 1), need = nf ? (nf.d - d + off + nf.off) * k + RESERVE : (R.total - d + off) * k + fin;
+      return Math.round(Math.min(cap, Math.max(need + 3, Math.min(cap, socA + 10))));
+    };
+    let pos = d0, soc = soc0, err = '';
+    for (let guard = 0; guard < 40; guard++) {
+      const f = fixed.find(c => c.d > pos + 1), E = f ? f.d : R.total, need = f ? RESERVE : fin;
+      if (soc - (E - pos + (f ? f.off : 0)) * k >= need - .01) {
+        if (!f) break;
+        const socA = soc - (f.d - pos + f.off) * k, socB = Math.max(Math.round(socA), target(f.d, f.off, socA));
+        out.push({ ...f, socA, socB, min: chargeMin(socA, socB, f.s.kw) }); pos = f.d; soc = socB - f.off * k; continue;
+      }
+      const reach = pos + (soc - RESERVE) / k;
+      const win = cands.filter(c => c.d > pos + 3000 && c.d + c.off <= reach && c.d < E - 1000 && !out.some(o => o.s.id === c.s.id));
+      if (!win.length) {
+        if (f && soc - (f.d - pos + f.off) * k > 0) { const socA = soc - (f.d - pos + f.off) * k, socB = target(f.d, f.off, socA); out.push({ ...f, socA, socB, min: chargeMin(socA, socB, f.s.kw) }); pos = f.d; soc = socB - f.off * k; continue; }
+        err = `Aucune borne rapide atteignable après le km ${Math.round(pos / 1000)} : baissez la réserve, changez de filtres ou chargez davantage au départ.`;
+        break;
+      }
+      const c = win.reduce((m, x) => { const sc = x.d + kwB(x.s.kw) + avB(x.s) - 4 * x.off; return sc > m.sc ? { sc, x } : m; }, { sc: -Infinity }).x;
+      const socA = soc - (c.d - pos + c.off) * k, socB = target(c.d, c.off, socA);
+      out.push({ ...c, socA, socB, min: chargeMin(socA, socB, c.s.kw), user: false });
+      pos = c.d; soc = socB - c.off * k;
+    }
+    return { list: out.sort((a, b) => a.d - b.d), err };
+  }
+
+  // ----- Détour vers une borne (trace secondaire) -----
+  const detCache = new Map(), detDone = new Map();
+  const detKey = (R, s) => `${R.n}|${R.total.toFixed(0)}|${R.c[0]}|${s.id}`;
+  function detourFor(R, c, { dMin = 0, dMax = R.total } = {}) {
+    const key = detKey(R, c.s);
+    if (detCache.has(key)) return detCache.get(key);
+    const span = Math.max(4000, c.off * 3);
+    const dA = Math.min(Math.max(dMin, c.d - span), c.d), dB = Math.max(Math.min(dMax, c.d + span), c.d);
+    const A = GD.pointAt(R, dA), B = GD.pointAt(R, dB);
+    const pr = GD.route([A.ll, [c.s.lon, c.s.lat], B.ll], [A.brg, null, B.brg], rtOpts()).then(p => {
+      const D = GD.prepare(p, []), dc = D.c, lo = dA - 300, hi = dB + 300, TH = 15;
+      const offAt = i => GD.project(R, dc[i], lo, hi).off;
+      let e = 0; while (e < dc.length - 1 && offAt(e + 1) < TH) e++;              // sortie : dernier point encore sur le tracé
+      let r = dc.length - 1; while (r > e + 1 && offAt(r - 1) < TH) r--;          // retour : premier point de nouveau sur le tracé
+      if (e >= dc.length - 2 || r <= e + 1) return null;                         // borne au bord du tracé : simple arrêt
+      let ci = e, bd = Infinity;
+      for (let i = e; i <= r; i++) { const x = hav(dc[i], [c.s.lon, c.s.lat]); if (x < bd) { bd = x; ci = i; } }
+      const near = q => { const m = GD.project(R, q, lo, hi), i = GD.segAt(R, m.s); return i < R.n - 1 && R.cum[i + 1] - m.s < m.s - R.cum[i] ? i + 1 : i; };
+      const mi = near(dc[e]), mr = near(dc[r]);
+      if (mr <= mi) return null;
+      return { path: p, D, e, r, ci, mi, mr, geo: dc.slice(e, r + 1),
+        extraD: Math.max(0, D.cum[r] - D.cum[e] - (R.cum[mr] - R.cum[mi])), extraT: Math.max(0, D.tcum[r] - D.tcum[e] - (R.tcum[mr] - R.tcum[mi])) };
+    });
+    pr.then(d => detDone.set(key, d), () => detCache.delete(key));
+    detCache.set(key, pr);
+    return pr;
+  }
+  // portion [a, b] d'un tracé GraphHopper (coordonnées, consignes et détails recoupés)
+  function slicePath(p, R, a, b) {
+    const n = p.points.coordinates.length, c = p.points.coordinates.slice(a, b + 1), L = (x, y) => R.cum[y] - R.cum[x], ins = [];
+    for (const x of p.instructions || []) {
+      const [ia, ib] = x.interval, zero = ia === ib;
+      if (zero ? !(ia >= a && (ia < b || (ia === n - 1 && b === n - 1))) : !(ia < b && ib > a)) continue;
+      const na = Math.max(ia, a), nb = Math.min(ib, b), f = zero ? 1 : L(na, nb) / (L(ia, ib) || 1);
+      const y = { ...x, interval: [na - a, nb - a], time: x.time * f, distance: x.distance * f };
+      if (na > ia) { y.sign = 0; y.cut = true; }               // consigne commencée avant : « continuez »
+      ins.push(y);
+    }
+    const kept = ins.filter(y => !(y.cut && ins.some(z => z !== y && !z.cut && z.interval[0] === y.interval[0])));
+    const det = {};
+    for (const k of ['street_ref', 'toll', 'max_speed']) det[k] = (p.details?.[k] || []).filter(([x, y]) => x < b && y > a).map(([x, y, v]) => [Math.max(x, a) - a, Math.min(y, b) - a, v]);
+    return { time: kept.reduce((m, y) => m + y.time, 0), distance: L(a, b), points: { coordinates: c }, instructions: kept, details: det,
+      snapped_waypoints: { coordinates: [c[0], c[c.length - 1]] } };
+  }
+  // tracé suivi par le guidage : principal + détours ; étapes repérées par leur indice (ci) dans le tracé recomposé
+  function composePath(base, dets) {
+    const R = base.R, pcs = []; let i = 0;
+    for (const x of dets.slice().sort((a, b) => a.det.mi - b.det.mi)) {
+      if (x.det.mi < i) continue;
+      pcs.push({ p: base.path, R, a: i, b: x.det.mi }, { p: x.det.path, R: x.det.D, a: x.det.e, b: x.det.r, x });
+      i = x.det.mr;
+    }
+    pcs.push({ p: base.path, R, a: i, b: R.n - 1 });
+    let off = 0; for (const pc of pcs) { pc.off = off; off += pc.b - pc.a; }
+    const path = pcs.length === 1 ? base.path : mergePaths(pcs.map(pc => slicePath(pc.p, pc.R, pc.a, pc.b)));
+    const stops = [];
+    for (const q of base.stops) { const pc = pcs.find(pc => !pc.x && q.bi >= pc.a && q.bi <= pc.b); if (pc) stops.push({ ...q, ci: pc.off + q.bi - pc.a }); }
+    for (const pc of pcs) if (pc.x) stops.push({ ...pc.x.stop, ci: pc.off + pc.x.det.ci - pc.a });
+    return { path, stops: stops.sort((a, b) => a.ci - b.ci) };
+  }
+  const chargeStop = c => ({ name: c.s.net || 'Borne', label: [c.s.site, c.s.addr].filter(Boolean).join(', ') || c.s.net, lon: c.s.lon, lat: c.s.lat,
+    icon: 'bolt', final: false, sid: c.s.id, charge: { socB: c.socB || 80, kw: c.s.kw, user: !!c.user } });
+
+  // ----- Trajet planifié : recharges de chaque variante -----
+  // rt.chUser : bornes choisies par l'utilisateur (gardées d'une variante à l'autre) ; rt.chNo : bornes retirées (planificateur)
+  const chSig = () => JSON.stringify([appMode, socStart, veh, saved.stops, saved.soc, (rt.chUser || []).map(s => s.id), [...(rt.chNo || [])],
+    stations.length > 0, filters.nets, filters.netMode, filters.minStalls, rt.pts.length]);
+  function chargesAll() {
+    const P = rt?.plan; if (!P?.vars?.length || P.busy || !isEV()) return;
+    const sig = chSig();
+    P.vars.forEach((v, k) => {
+      if (v.chSig !== sig) { v.chSig = sig; computeList(v); v.detDone = false; }
+      if (k === P.sel && !v.detDone && !v.detBusy) fetchDetours(v);
+    });
+  }
+  function computeList(v) {
+    const R = vR(v);
+    const fixed = (rt.chUser || []).map(s => { const m = GD.project(R, [s.lon, s.lat]); return { s, d: m.s, off: m.off, user: true }; }).filter(c => c.off < 8000);
+    if (isPlan() && stations.length) { const r = planCharges(R, { soc0: socStart, fixed, no: rt.chNo || new Set() }); v.ch = r.list; v.chErr = r.err; }
+    else { v.ch = fixed.map(c => ({ ...c, socB: 80 })).sort((a, b) => a.d - b.d); v.chErr = ''; }
+    v.ch.forEach(c => { const k = detKey(R, c.s); if (detDone.has(k)) c.det = detDone.get(k); });
+  }
+  function stopBounds(v) {
+    const R = vR(v), ds = stopIdx().map(i => R.cum[Math.min(R.n - 1, v.idx[i])]);
+    return d => ({ dMin: Math.max(0, ...ds.filter(x => x < d).map(x => x + 200)), dMax: Math.min(R.total, ...ds.filter(x => x > d).map(x => x - 200)) });
+  }
+  function fetchDetours(v) {
+    const R = vR(v), todo = (v.ch || []).filter(c => c.det === undefined), sig = v.chSig;
+    if (!todo.length) { v.detDone = true; return; }
+    v.detBusy = true; const bnd = stopBounds(v);
+    Promise.all(todo.map(c => detourFor(R, c, bnd(c.d)).then(d => { c.det = d; }, () => { c.det = null; c.detFail = true; }))).then(() => {
+      v.detBusy = false; v.detDone = v.chSig === sig;
+      if (!nav && rt?.plan?.vars?.[rt.plan.sel] === v) { setLines(rt.legs); placePoints(); renderPlan({ scroll: false }); updateRouteChargers(); if (current === 'chargers' && chMode?.route) renderCards(); }
+    });
+  }
+  // batterie prévue à la distance d de la variante (recharges comprises)
+  function socAlong(v, d) {
+    const k = perM(); let soc = socStart, pos = 0;
+    for (const c of v.ch || []) { if (c.d >= d) break; soc -= (c.d - pos + c.off) * k; soc = Math.max(soc, c.socB); pos = c.d; }
+    return soc - (d - pos) * k;
+  }
+  function evMeta(v, s) {
+    if (!isEV()) return '';
+    const last = s[s.length - 1], n = s.ch.length, m = s.ch.reduce((t, x) => t + x.min, 0);
+    return `<span>${batHtml(last.soc)}</span>${n ? `<span><svg class="i"><use href="#i-bolt"/></svg>${n} recharge${n > 1 ? 's' : ''} · ${fmtLong(m * 60000)}</span>` : ''}`;
+  }
+  function evWarn(v, s) {
+    if (!isEV()) return '';
+    const box = (t, btn = true, cls = '') => `<div class="pl-warn${cls}">${cls ? '' : '<svg class="i"><use href="#i-alert"/></svg>'}<span>${t}</span>${btn ? '<button data-warn-ch>Bornes</button>' : ''}</div>`;
+    if (isPlan() && !stations.length) return box('Chargement des bornes…', false, ' busy');
+    if (v.detBusy) return box('Calcul des détours vers les bornes…', false, ' busy');
+    if (isPlan() && v.chErr) return box(esc(v.chErr));
+    if (s.zero != null) return box(`Batterie vide vers le km ${Math.round(s.zero / 1000)} : ajoutez une recharge.`);
+    const last = s[s.length - 1];
+    if (last.soc < 5) return box(`Arrivée avec ${Math.max(0, Math.round(last.soc))} % seulement.`);
+    return '';
+  }
+  function addPlanCharge(s) {
+    rt.chUser = (rt.chUser || []).filter(x => x.id !== s.id).concat(s); rt.chNo?.delete(s.id);
+    toast(`Recharge ajoutée : ${s.net}`); evChanged(true);
+  }
+  // fiche d'une recharge (trajet planifié ou guidage)
+  let chEd = null;
+  function showCharge(t, sub, a, b, min) {
+    $('#chgT').textContent = t; $('#chgS').textContent = sub; $('#chgS').hidden = !sub;
+    $('#chgBox').innerHTML = `<div><b>${Math.max(0, Math.round(a))} %</b><small>à l'arrivée</small></div><div><b>${b} %</b><small>au départ</small></div><div><b>${min} min</b><small>de charge</small></div>`;
+    openOv('sheetCharge');
+  }
+  function openCharge(c) {
+    const x = schedule(curVar()).ch.find(q => q.c.s.id === c.s.id) || { socA: c.socA, socB: c.socB, min: c.min };
+    chEd = { c };
+    showCharge(c.s.net, [c.s.site, c.s.addr, c.s.kw ? c.s.kw + ' kW' : ''].filter(Boolean).join(' · '), x.socA, x.socB, x.min);
+  }
+  function openNavCharge(sid) {
+    const st = nav?.st; if (!st) return;
+    const k = st.stops.findIndex(q => q.sid === sid); if (k < 0) return;
+    const q = st.stops[k], a = navSocAt(st.stops, k), s = byId.get(sid);
+    chEd = { sid, nav: true };
+    showCharge(q.name, [s?.site, s?.addr, q.charge.kw ? q.charge.kw + ' kW' : ''].filter(Boolean).join(' · '), a, q.charge.socB, chargeMin(a, q.charge.socB, q.charge.kw));
+  }
+  function dropCharge(e) {
+    if (e.nav) return navRemoveCharge(e.sid);
+    const id = e.c.s.id;
+    if ((rt.chUser || []).some(s => s.id === id)) rt.chUser = rt.chUser.filter(s => s.id !== id);
+    else (rt.chNo ||= new Set()).add(id);
+    toast(isPlan() ? 'Recharge retirée : le planificateur en cherche une autre si besoin' : 'Recharge retirée');
+    evChanged(true);
+  }
+  $('#btnChargeX').addEventListener('click', () => { chEd = null; closeOv(); });
+  $('#btnChgDel').addEventListener('click', () => { const e = chEd; chEd = null; closeOv(); if (e) dropCharge(e); });
+  $('#btnChgOther').addEventListener('click', () => { const e = chEd; chEd = null; closeOv(); if (!e) return; dropCharge(e); chMode = { route: true }; openSheet('chargers'); });
+
+  // ----- Guidage : recharges en détour -----
+  function navApplyDets() { const C = composePath(nav.base, nav.dets); nav.S.replace(C.path, C.stops); navLine(); navMarkers(); renderNavSheet(); }
+  function navBaseS() { const S = nav.S, p = S.lastFix ? [S.lastFix.lon, S.lastFix.lat] : GD.pointAt(S.R, S.sFix).ll; return GD.project(nav.base.R, p).s; }
+  function navBounds(here) {
+    const R = nav.base.R, sd = nav.base.stops.filter(q => !q.charge).map(q => R.cum[q.bi]);
+    return d => ({ dMin: Math.max(here + 300, ...sd.filter(x => x < d).map(x => x + 200)), dMax: Math.min(R.total, ...sd.filter(x => x > d).map(x => x - 200)) });
+  }
+  async function navAddCharge(s) {
+    if (!nav) return;
+    if (nav.S.remainingStops().some(q => q.sid === s.id)) return toast('Cette borne est déjà un arrêt');
+    const B = nav.base, R = B.R, here = navBaseS(), m = GD.project(R, [s.lon, s.lat], here, R.total);
+    if (m.s < here + 400) return toast('Borne déjà dépassée : choisissez-en une plus loin');
+    toast('Calcul du détour vers la borne…');
+    let det;
+    try { det = await detourFor(R, { s, d: m.s, off: m.off }, navBounds(here)(m.s)); } catch { return toast('Détour impossible : réessayez'); }
+    if (!nav || nav.base !== B) return;
+    const stop = chargeStop({ s, socB: 80, user: true });
+    if (det) {
+      if (nav.dets.some(x => !(det.mr <= x.det.mi || det.mi >= x.det.mr))) return toast('Trop proche d\'une autre recharge');
+      nav.dets.push({ det, stop });
+    } else B.stops = [...B.stops, { ...stop, bi: GD.segAt(R, m.s) }].sort((a, b) => a.bi - b.bi);
+    nav.chNo.delete(s.id);
+    navApplyDets();
+    toast(det && det.extraT > 60 ? `Recharge ajoutée : ${s.net} · détour +${Math.round(det.extraT / 60)} min` : `Recharge ajoutée : ${s.net}`);
+    navReplanSoon();
+  }
+  function navRemoveCharge(sid) {
+    if (!nav) return;
+    const rest = nav.S.remainingStops(), k = rest.findIndex(q => q.sid === sid); if (k < 0) return;
+    if (isPlan()) nav.chNo.add(sid);
+    const i = nav.dets.findIndex(x => x.stop.sid === sid);
+    if (i >= 0) { nav.dets.splice(i, 1); navApplyDets(); toast(`Recharge retirée : ${rest[k].name}`); navReplanSoon(); return; }
+    const bi = nav.base.stops.findIndex(q => q.sid === sid);
+    if (bi >= 0 && !nav.dets.length) {           // borne sur la trace principale : retirée sans requête si elle n'y crée pas de détour
+      nav.base.stops.splice(bi, 1); navApplyDets(); toast(`Recharge retirée : ${rest[k].name}`); navReplanSoon(); return;
+    }
+    navSkip(k);
+  }
+  // planificateur pendant le guidage : recharges à venir recalculées depuis la position et la batterie actuelles
+  // (bornes choisies par l'utilisateur gardées ; nouvelles bornes en détour, trace principale inchangée)
+  function navReplanSoon(ms = 800) { if (!nav || !isPlan()) return; clearTimeout(nav.rpT); nav.rpT = setTimeout(navReplan, ms); }
+  async function navReplan() {
+    if (!nav || !isPlan() || !stations.length || nav.st?.arrived) return;
+    if (nav.S.rerouting) return navReplanSoon(1500);
+    const B = nav.base, R = B.R, here = navBaseS(), seq = ++nav.rpSeq;
+    const rem = new Set(nav.S.remainingStops().map(q => q.sid).filter(x => x != null));
+    const before = [...rem].join();
+    const sOf = q => byId.get(q.sid) || { id: q.sid, net: q.name, kw: q.charge.kw, lon: q.lon, lat: q.lat, stalls: 0, nets: [] };
+    const keep = nav.dets.filter(x => !rem.has(x.stop.sid));
+    const fixedD = nav.dets.filter(x => rem.has(x.stop.sid) && x.stop.charge.user).map(x => { const m = GD.project(R, [x.stop.lon, x.stop.lat], here); return { s: sOf(x.stop), d: m.s, off: m.off, user: true, det: x.det }; });
+    const fixedM = B.stops.filter(q => q.charge && rem.has(q.sid)).map(q => ({ s: sOf(q), d: R.cum[q.bi], off: 0, user: q.charge.user, main: true }));
+    const { list, err } = planCharges(R, { d0: here, soc0: socNow(), fixed: [...fixedD, ...fixedM], no: nav.chNo });
+    const bnd = navBounds(here);
+    const dets = await Promise.all(list.filter(c => !c.main).map(c => (c.det ? Promise.resolve(c.det) : detourFor(R, c, bnd(c.d))).then(det => ({ c, det }), () => ({ c, det: null }))));
+    if (!nav || seq !== nav.rpSeq || nav.base !== B) return;
+    for (const q of B.stops) { const c = list.find(x => x.main && x.s.id === q.sid); if (c) q.charge = { ...q.charge, socB: c.socB }; }
+    nav.dets = [...keep];
+    for (const { c, det } of dets) {
+      if (det && !nav.dets.some(x => !(det.mr <= x.det.mi || det.mi >= x.det.mr))) nav.dets.push({ det, stop: chargeStop(c) });
+      else if (!det && !B.stops.some(q => q.sid === c.s.id)) B.stops = [...B.stops, { ...chargeStop(c), bi: GD.segAt(R, c.d) }].sort((a, b) => a.bi - b.bi);
+    }
+    navApplyDets();
+    const after = nav.S.remainingStops().map(q => q.sid).filter(x => x != null).join();
+    if (after !== before) { const n = nav.S.remainingStops().filter(q => q.charge).length; toast(n ? `Recharges replanifiées : ${n} arrêt${n > 1 ? 's' : ''}` : 'Plus besoin de recharge jusqu\'à l\'arrivée'); GD.voice.say('Arrêts de recharge mis à jour', true); }
+    if (err) toast(err);
+  }
+  // batterie prévue à l'arrivée à l'étape k des étapes restantes, et temps de charge cumulé avant elle (ms)
+  function navWalk(stops, k) {
+    const m = perM(); let soc = socNow(), d0 = 0, ms = 0;
+    for (let j = 0; j <= k; j++) {
+      const q = stops[j]; soc -= (q.inD - d0) * m; d0 = q.inD;
+      if (j < k && q.charge && isEV()) { const b = Math.max(soc, q.charge.socB); ms += b > soc ? chargeMin(soc, b, q.charge.kw) * 60000 : 0; soc = b; }
+    }
+    return { soc, ms };
+  }
+  const navSocAt = (stops, k) => k < 0 ? socNow() : navWalk(stops, k).soc;
+  const navChargeMs = (stops, k) => k < 0 || !isEV() ? 0 : navWalk(stops, k).ms;
+  // bornes le long du trajet restant (guidage)
+  function renderNavRouteCards() {
+    const R = nav.S.R, s0 = nav.S.sFix, list = alongR(R, s0 + 100, R.total, CORRIDOR, !filters.speed).slice();
+    const sorts = { distance: (a, b) => a.d - b.d, power: (a, b) => b.s.kw - a.s.kw || a.d - b.d, stalls: (a, b) => b.s.stalls - a.s.stalls || a.d - b.d };
+    list.sort(sorts[filters.sort] || sorts.distance);
+    const ids = new Set(nav.S.remainingStops().map(q => q.sid));
+    const html = list.slice(0, 80).map(({ s, d, off }) => {
+      const det = off < 300 ? 'sur le trajet' : `détour +${Math.max(1, Math.round(off * 2 / 1000 / 45 * 60))} min`, added = ids.has(s.id), sp = isEV() ? socAt(d - s0 + off) : null;
+      return `<article class="ccard${added ? ' added' : ''}">
+        <div class="net" title="${esc(s.net)}">${esc(s.net)}</div>
+        <div class="go"><button class="sq-btn" data-add="${s.id}" aria-label="${added ? 'Déjà au trajet' : 'Ajouter au trajet'}"><svg class="i"><use href="#i-${added ? 'check' : 'plus'}"/></svg></button><small><b>${GD.fmtDist(d - s0)}</b>${det}${sp != null ? `<span class="soc-p${sp < 10 ? ' low' : ''}">${Math.max(0, Math.round(sp))} %</span>` : ''}</small></div>
+        ${s.site ? `<div class="site">${esc(s.site)}</div>` : ''}
+        <div class="addr">${esc(s.addr || '—')}</div>
+        <div class="meta">${powerHtml(s)}${availHtml(s)}</div>
+      </article>`;
+    }).join('');
+    const head = `<div class="route-sum"><svg class="i"><use href="#i-bolt"/></svg><span><b>${list.length} station${list.length > 1 ? 's' : ''}${filters.speed ? '' : ' rapides'}</b> sur le trajet restant${isEV() ? ' · batterie prévue à l\'arrivée' : ''}</span></div>`;
+    $('#cards').innerHTML = list.length ? head + html : `<div class="empty">${stations.length ? 'Aucune borne ne correspond aux filtres sur le trajet restant.' : 'Aucune borne chargée.'}</div>`;
+  }
+
+  // ----- Bornes masquées en guidage seul (et pendant « cacher le tracé ») -----
+  var peek = 0;
+  function setChVis() {
+    const v = isEV() && peek < 2 ? 'visible' : 'none';
+    for (const id of [...CH_LAYERS, ...RT_CH_LAYERS]) if (map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== v) map.setLayoutProperty(id, 'visibility', v);
+  }
+
+  // ----- Masquer le tracé pendant sa construction (lire les routes du fond de carte) -----
+  // Toucher le bouton œil : tracé estompé (trait pâle, sans liseré) jusqu'au toucher suivant. Rester appuyé (ou touche H) :
+  // tracé, détours et bornes cachés tant qu'on appuie.
+  const peekBtn = $('#btnPeek');
+  const PEEK_BASE = { 'rt-alt-casing': .9, 'rt-alt': 1, 'rt-old': 1, 'rt-casing': null, 'rt-line': 1, 'rt-det-casing': .9, 'rt-det': 1 };
+  function applyPeek() {
+    for (const [id, b] of Object.entries(PEEK_BASE)) {
+      if (!map.getLayer(id)) continue;
+      const base = b ?? (rt?.plan ? 1 : .9), cas = /casing/.test(id);
+      map.setPaintProperty(id, 'line-opacity', peek === 0 ? base : peek === 1 ? (cas ? 0 : .3) : 0);
+    }
+    document.body.classList.toggle('trace-off', peek > 0); document.body.classList.toggle('trace-off2', peek > 1);
+    peekBtn.classList.toggle('on', peek > 0);
+    peekBtn.querySelector('use').setAttribute('href', peek ? '#i-eye-off' : '#i-eye');
+    peekBtn.setAttribute('aria-label', peek ? 'Afficher le tracé' : 'Estomper le tracé (rester appuyé : le cacher)');
+    setChVis();
+  }
+  function syncPeek() {
+    const on = !nav && current === 'route' && !!rt?.legs;
+    peekBtn.classList.toggle('hidden', !on); document.body.classList.toggle('peek-on', on);
+    if (!on && peek) { peek = 0; peekHeld = null; applyPeek(); }
+  }
+  let peekHeld = null, peekT = 0, peekTold = false;
+  peekBtn.addEventListener('pointerdown', e => {
+    e.preventDefault(); peekBtn.setPointerCapture?.(e.pointerId);
+    clearTimeout(peekT);
+    peekT = setTimeout(() => { peekHeld = peek; peek = 2; navigator.vibrate?.(20); applyPeek(); }, 260);
+  });
+  const peekUp = tap => {
+    clearTimeout(peekT);
+    if (peekHeld != null) { peek = peekHeld; peekHeld = null; applyPeek(); return; }
+    if (!tap) return;
+    peek = peek ? 0 : 1; applyPeek();
+    if (peek && !peekTold) { peekTold = true; toast('Tracé estompé · restez appuyé pour le cacher'); }
+  };
+  peekBtn.addEventListener('pointerup', () => peekUp(true));
+  peekBtn.addEventListener('pointercancel', () => peekUp(false));
+  peekBtn.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => {
+    if ((e.key === 'h' || e.key === 'H') && !e.repeat && !e.target.closest?.('input, textarea') && !peekBtn.classList.contains('hidden') && peekHeld == null) { peekHeld = peek; peek = 2; applyPeek(); }
+  });
+  addEventListener('keyup', e => { if ((e.key === 'h' || e.key === 'H') && peekHeld != null) { peek = peekHeld; peekHeld = null; applyPeek(); } });
+  map.on('style.load', () => { setChVis(); if (peek) applyPeek(); });
+
+  // ----- Fond de carte pendant le guidage -----
+  const lpop = $('#nvLayerPop');
+  function renderLayers() { setSeg($('#lpTiles'), variant); setSeg($('#lpTheme'), themePref); }
+  function closeLayers() { lpop.classList.add('hidden'); $('#nvLayers').classList.remove('on'); }
+  $('#nvLayers').addEventListener('click', () => { if (!lpop.classList.contains('hidden')) return closeLayers(); renderLayers(); lpop.classList.remove('hidden'); $('#nvLayers').classList.add('on'); });
+  $('#lpTiles').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    variant = b.dataset.v; store.set('variant', variant); applyTheme(); renderLayers(); setTimeout(closeLayers, 220);
+  });
+  $('#lpTheme').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; themePref = b.dataset.v; store.set('theme', themePref); applyTheme(); renderLayers(); });
+  document.addEventListener('pointerdown', e => { if (!lpop.classList.contains('hidden') && !e.target.closest('#nvLayerPop, #nvLayers')) closeLayers(); }, true);
+
+  setMode(appMode);
 
   renderBookmarks();
 
