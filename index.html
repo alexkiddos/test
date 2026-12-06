@@ -4661,6 +4661,7 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
   document.addEventListener('pointerdown', e => { if (!lpop.classList.contains('hidden') && !e.target.closest('#nvLayerPop, #nvLayers')) closeLayers(); }, true);
 
   setMode(appMode);
+  if (SIM) window.__dbg = { rt: () => rt, detDone, detourFor, GD, vR };       // simulation : accès pour les tests
 
   renderBookmarks();
 
