@@ -126,8 +126,10 @@
     return (out % 360 + 360) % 360;
   }
 
-  // projection d'une position sur le tracé, entre les distances s0 et s1 (tout le tracé par défaut)
-  function project(R, p, s0 = 0, s1 = Infinity) {
+  // projection d'une position sur le tracé, entre les distances s0 et s1 (tout le tracé par défaut).
+  // hdg (cap de la voiture) : là où le tracé passe deux fois au même endroit en sens inverse (demi-tour au bout d'une
+  // impasse, borne de recharge), la portion parcourue dans le sens de la marche l'emporte
+  function project(R, p, s0 = 0, s1 = Infinity, hdg = null) {
     const K = Math.cos(p[1] * RAD), M = 111195;
     const i0 = segAt(R, Math.max(0, s0)), i1 = Math.min(R.n - 2, segAt(R, Math.min(R.total, s1)) + 1);
     let best = { off: Infinity, s: 0, i: 0 };
@@ -136,8 +138,8 @@
       const ax = (a[0] - p[0]) * K * M, ay = (a[1] - p[1]) * M, bx = (b[0] - p[0]) * K * M, by = (b[1] - p[1]) * M;
       const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
       const t = L2 ? clamp(-(ax * dx + ay * dy) / L2, 0, 1) : 0;
-      const off = Math.hypot(ax + dx * t, ay + dy * t);
-      if (off < best.off) best = { off, s: R.cum[i] + (R.cum[i + 1] - R.cum[i]) * t, i };
+      const off = Math.hypot(ax + dx * t, ay + dy * t), pen = hdg != null && angDiff(R.brg[i], hdg) > 100 ? 40 : 0;
+      if (off + pen < (best.eff ?? Infinity)) best = { off, eff: off + pen, s: R.cum[i] + (R.cum[i + 1] - R.cum[i]) * t, i };
     }
     return best;
   }
@@ -356,11 +358,8 @@
       if (v == null || isNaN(v)) v = prev ? hav([prev.lon, prev.lat], p) / Math.max(.5, (f.t - prev.t) / 1000) : 0;
       this.v = v * .6 + this.v * .4;
       // projection : un peu en arrière, loin en avant ; si rien de proche, sur tout le tracé
-      let m = project(R, p, this.sFix - 60, this.sFix + Math.max(800, this.v * 40));
-      // tracé qui revient sur lui-même (demi-tour au bout d'une impasse, borne de recharge) : à écart égal, la portion
-      // devant nous l'emporte, sinon le retour serait pris pour l'aller et compté à contresens
-      const fw = project(R, p, this.sFix - 5, this.sFix + Math.max(800, this.v * 40));
-      if (fw.off <= m.off + 12) m = fw;
+      const hdg = f.heading != null && !isNaN(f.heading) && this.v > 3 ? f.heading : null;
+      let m = project(R, p, this.sFix - 60, this.sFix + Math.max(800, this.v * 40), hdg);
       if (m.off > 60) { const g = project(R, p); if (g.off < m.off - 20) m = g; }
       this.off = m.off;
       const thr = Math.max(30, Math.min(f.acc || 10, 50) * 1.5);
