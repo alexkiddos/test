@@ -4820,8 +4820,22 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
   // À la sélection d'un véhicule déjà créé, la fiche « Avant de partir » s'ouvre : conso de référence, température
   // extérieure et batterie au départ, bouton « Confirmer ». Tant que ce n'est pas fait (aussi à chaque lancement de
   // l'appli), l'accueil le signale sous le véhicule et lancer un itinéraire ouvre d'abord cette fiche
-  // (« Confirmer et tracer »). Pas de profil enregistré (premier passage en VE) : fiche Véhicule (askVehOnce).
-  const vehOk = () => !isEV() || vehOkId === veh.id || !store.get('cars', null);
+  // (« Confirmer et tracer »). Au démarrage (mode VE), la fiche s'ouvre d'elle-même ; idem au retour dans l'appli
+  // après plus d'une heure en arrière-plan (le navigateur garde souvent la page en mémoire : pas de vrai redémarrage).
+  const vehOk = () => !isEV() || vehOkId === veh.id;
+  const CHK_AWAY = 3600e3;
+  // ouverture automatique : seulement sur l'accueil, sans trajet ni guidage, sans autre fiche posée par-dessus
+  function autoChk() {
+    if (vehOk() || nav || rt || current !== 'home' || $('.ov-sheet:not(.hidden)')) return;
+    openChk();
+  }
+  { let away = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') { away = Date.now(); return; }
+      if (!away || Date.now() - away < CHK_AWAY || nav) return;
+      vehOkId = null; renderChk(); autoChk();
+    });
+  }
   function renderChk() {
     const m = consModel();
     $$('[data-chk]').forEach(x => {
@@ -4857,7 +4871,7 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
     if (e.target.closest('[data-chk-ok]')) {
       navigator.vibrate?.(10);
       const run = chkRun;
-      vehOkId = veh.id; chkRun = null; closeOv(); renderChk();
+      vehOkId = veh.id; chkRun = null; saveCars(); closeOv(); renderChk();
       if (run) run(); else toast(`${veh.name} : ${refWh()} Wh/km, ${tempC} °C, ${Math.round(socStart)} % au départ`);
     }
   });
@@ -5507,6 +5521,7 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
   document.addEventListener('pointerdown', e => { if (!lpop.classList.contains('hidden') && !e.target.closest('#nvLayerPop, #nvLayers')) closeLayers(); }, true);
 
   setMode(appMode);
+  setTimeout(autoChk, 900);                        // démarrage : fiche « Avant de partir » (mode VE)
   if (SIM) window.__dbg = { rt: () => rt, detDone, detourFor, GD, vR };       // simulation : accès pour les tests
 
   renderBookmarks();

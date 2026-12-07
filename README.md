@@ -174,6 +174,9 @@ L'ancien mode « Planificateur » (recharges recalculées pendant le guidage) es
   « Confirmer ». Tant que ce n'est pas confirmé (aussi à chaque lancement de l'appli), l'accueil affiche « À confirmer
   avant de tracer » sous le véhicule (ouvre la fiche), et lancer un itinéraire (recherche, favori, trajet enregistré,
   « Planifier ») ouvre d'abord la fiche, avec « Confirmer et tracer ». Confirmation gardée pour la session, par véhicule.
+  La fiche s'ouvre d'elle-même au démarrage (mode VE, accueil sans trajet ni guidage) et au retour dans l'appli après
+  plus d'une heure en arrière-plan (le navigateur garde souvent la page en mémoire). Aussi sans profil enregistré :
+  « Confirmer » enregistre le profil.
 - **Conso de référence calibrée** (comme ABRP) : Wh/km à 110 km/h par temps doux, au départ la ligne « Highway - Mild
   Weather » d'EV Database ; tout le tableau est multiplié par le rapport référence / valeur EV Database. Pendant le
   guidage, chaque saisie manuelle du % (4 s après le dernier réglage) compare les % consommés depuis le repère précédent
