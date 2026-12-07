@@ -464,7 +464,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .rt-row .x:hover { background: var(--btn); }
 .rt-tools { display: flex; justify-content: space-between; padding: 12px 4px 14px; }
 .rt-tools { gap: 8px; }
-.rt-tools button { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; color: var(--text); padding: 4px 6px; min-height: 40px; text-align: left; }
+.rt-tools button { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; color: var(--text); padding: 4px 6px; min-height: 40px; min-width: 0; }
 .rt-err { color: var(--busy); font-size: 14px; text-align: center; margin: -4px 0 10px; }
 #btnRtPlan { margin-top: 0; }
 #btnRtPlan[disabled], .rt-tools button[disabled] { opacity: .4; pointer-events: none; }
@@ -814,10 +814,20 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
 .ov-sheet > :not(.vlist):not(.nv-stops), #sheetStation > *, #sheetShare > *, #sheetPin > *, #sheetBmPlace > *, #sheetBmDelete > *, #sheetNetPreset > * { flex-shrink: 0; }
 /* feuille haute : les petits boutons posés au-dessus d'elle iraient sur ceux du haut de l'écran */
 body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:not(#nvRecenter) { opacity: 0; pointer-events: none; }
-.seg button { min-width: 0; }
+/* texte des boutons trop long pour la place : terminé par « … » (le texte est mis dans <span class="bt"> par le script) */
+.seg button, .chip, .sh-actions button, .rt-tools button, .wide-btn, .nav-btn, .pill-btn, .link-btn, .nv-act button, .section-title .link, .allbtn { min-width: 0; overflow: hidden; }
+.seg button { display: flex; align-items: center; justify-content: center; }
+.rt-tools #btnRtSwap { flex: none; }
+.bt, .allbtn span, .nv-miss .b span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-btn, .nv-act button { max-width: 100%; }
+.link-btn .bt { display: block; }
 /* sélecteur de mode : « Planificateur » doit tenir sans déborder sur « VE » */
 @media (max-width: 419px) {
   .mode-seg button svg.i { display: none; }
+}
+@media (max-width: 374px) {
+  .sh-actions { gap: 8px; }
+  .sh-actions button { padding: 0 8px; gap: 6px; font-size: 15px; }
 }
 @media (max-width: 359px) {
   .mode-seg button { font-size: 14px; padding: 0 2px; }
@@ -833,8 +843,6 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
   .seg button { font-size: 15px; }
 }
 @media (max-width: 309px) {
-  .mode-seg button { font-size: 12.5px; }
-  .sh-actions button { white-space: normal; line-height: 1.15; font-size: 14px; }
   .pl-dur { font-size: 20px; }
   .st-name, .sh-name { font-size: 22px; }
   .n-sub { flex-wrap: wrap; }
@@ -1429,6 +1437,20 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
     get(k, d) { try { const v = localStorage.getItem('ve:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('ve:' + k, JSON.stringify(v)); } catch {} },
   };
+  // Texte des boutons dans <span class="bt"> : sans cela un texte trop long ne peut pas finir par « … »
+  // (aussi pour les boutons créés ou réécrits plus tard, d'où l'observateur)
+  const BT = '.seg button, .chip, .sh-actions button, .rt-tools button, .wide-btn, .nav-btn, .pill-btn, .link-btn, .nv-act button, .section-title .link';
+  function wrapBt(root) {
+    if (root.nodeType !== 1 || root.closest('#map')) return;
+    const list = root.matches(BT) ? [root] : [];
+    list.push(...root.querySelectorAll(BT));
+    for (const b of list) for (const n of [...b.childNodes]) {
+      if (n.nodeType !== 3 || !n.data.trim()) continue;
+      const sp = document.createElement('span'); sp.className = 'bt'; n.replaceWith(sp); sp.appendChild(n);
+    }
+  }
+  wrapBt(document.body);
+  new MutationObserver(ms => { for (const m of ms) wrapBt(m.target); }).observe(document.body, { childList: true, subtree: true });
   const toastEl = $('#toast');
   let toastT;
   function toast(msg) { toastEl.textContent = msg; toastEl.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.add('hidden'), 2400); }
