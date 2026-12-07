@@ -234,7 +234,15 @@ position sur ce tracé, sans requête, sauf les recalculs.
 - **Recalcul complet seulement sur demande** : étape ajoutée par recherche, étape retirée, options du trajet changées
   (bandeau « Recalcul de l'itinéraire… », depuis la position, avec le cap). Les bornes restantes sont alors des étapes
   de la nouvelle trace principale.
-- **Détour de recharge commencé** (sortie passée) : figé, ni retiré ni remplacé par le planificateur.
+- **Détour de recharge commencé** (on roule sur le détour) : figé, ni retiré ni remplacé par le planificateur.
+- **Sortie vers une borne manquée** (modes VE) : on continue sur la trace principale après la sortie du prochain détour.
+  Reconnu dès la 1re ou 2e position (pas de « Hors du tracé ») : le détour est retiré, le guidage continue sur la trace
+  principale sans recalcul, et un bandeau propose **« Revenir à la borne »** (1 requête : position → borne → trace
+  principale ~3 km plus loin, temps supplémentaire affiché) ou **« Autre borne »** (planificateur : meilleure borne
+  suivante, avec sa distance et la batterie à l'arrivée ; mode VE : liste des bornes à venir). Le choix par défaut
+  (Options du trajet → « Sortie vers une borne manquée » : Autre borne / Revenir / Demander, `ve:missDef`) est
+  appliqué sans réponse au bout de 15 s (barre de compte à rebours) ; « Autre borne » ne s'applique seul qu'en mode
+  planificateur, et devient « Revenir » si aucune autre borne n'est atteignable.
 - **Batterie** (modes VE, comme ABRP) : pastille du niveau actuel sous le bandeau ; la toucher ouvre « Batterie du véhicule »
   (−, barre verte à glisser, +). Panneau replié : prochain arrêt avec la batterie prévue à son arrivée (et le niveau
   visé pour une recharge) ; déplié : « N arrêts », arrivée (heure avec les temps de charge, batterie prévue), même barre.
