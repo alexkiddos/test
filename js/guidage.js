@@ -10,8 +10,9 @@
          pour ne pas sauter sur une autre portion quand le tracé repasse près de lui-même)
        → distance parcourue, écart au tracé, prochaine consigne, temps restant
        → annonces vocales (une seule fois chacune, plus tôt quand on roule vite)
-       → hors du tracé quelques secondes ou à contresens : recalcul depuis la position,
-         avec le cap (headings) pour ne pas proposer un demi-tour sur l'autoroute.
+       → hors du tracé quelques secondes ou à contresens : signalé (événement 'lost'), jamais de recalcul
+         automatique ; l'interface propose de guider vers le tracé (restart). Recalcul complet seulement
+         sur demande (reroute : étape ajoutée / retirée, options), avec le cap (headings).
 
    Entre deux positions (1 par seconde), la flèche avance le long du tracé à la vitesse
    mesurée : le mouvement reste fluide (display()).
@@ -298,10 +299,10 @@
     }
     start() { this.t = setInterval(() => this.step(), 1000); this.step(); }
     stop() { clearInterval(this.t); }
-    offRoad() { this.off = 8; }
+    offRoad() { this.off = 40; }          // s'écarte ~40 s (jusqu'à ce qu'on demande le retour au tracé)
     step() {
       const S = this.S, R = S.R; if (!R) return;
-      if (S.rerouted) { this.s = 0; this.base = null; S.rerouted = false; }
+      if (S.rerouted) { this.s = 0; this.base = null; this.off = 0; S.rerouted = false; }
       const P = pointAt(R, this.s), Q = pointAt(R, Math.min(R.total, this.s + 50));
       const v = clamp((Q.t - P.t) > 0 ? 50 / (Q.t - P.t) : 14, 4, 37);
       let ll = P.ll, h = P.brg;
@@ -386,7 +387,11 @@
       if (this.rerouting && this.rrWhy === 'off' && this.onRoute && !wrong && m.off < thr / 2) {
         this.rerouting = false; this.rrSeq = (this.rrSeq || 0) + 1; this.onEvent('rerouted', { cancelled: true });
       }
-      if ((this.offN >= 3 || this.wrongN >= 4) && !this.rerouting && Date.now() - this.lastReroute > 8000) this.reroute(f, undefined, this.offN >= 3 ? 'off' : 'wrong');
+      // Jamais de recalcul automatique : hors du tracé (3 positions) ou à contresens (4 positions), on le signale
+      // (événement 'lost') et l'interface propose un guidage de retour vers le tracé ; revenu dessus : 'found'
+      const lost = this.offN >= 3 ? 'off' : this.wrongN >= 4 ? 'wrong' : null;
+      if (lost && !this.lost) { this.lost = lost; voice.say(lost === 'off' ? 'Vous avez quitté le tracé' : 'Vous roulez dans le mauvais sens', true); this.onEvent('lost', lost); }
+      else if (!lost && this.lost && this.offN === 0 && this.wrongN === 0) { this.lost = null; this.onEvent('found'); }
       this.update();
     }
     // prochaine consigne, annonces, étapes atteintes, arrivée
@@ -402,7 +407,7 @@
       if (mi < 0) mi = R.ins.length - 1;
       const x = R.ins[mi];
       if (x && mi !== this.mi) { const firstOf = this.mi < 0; this.mi = mi; x.dStart = x.d - s; this.onEvent('maneuver', { x, first: firstOf }); }
-      if (x && !this.rerouting) this.announce(x, x.d - s, first);
+      if (x && !this.rerouting && !this.lost) this.announce(x, x.d - s, first);
       this.emit();
     }
     announce(x, dd, first) {
@@ -424,7 +429,7 @@
       const lim = R.speed.find(q => s >= q.d0 && s < q.d1);
       this.onState({
         s, x, dist: x ? Math.max(0, x.d - s) : 0, after: x && R.ins[x.k + 1] && R.ins[x.k + 1].d - x.d < 150 && x.sign !== 4 ? R.ins[x.k + 1] : null,
-        v: this.v, limit: lim ? lim.v : 0, sim: this.sim ? this.sim.cur : 0, onRoute: this.onRoute, rerouting: this.rerouting, gpsWeak: this.gpsWeak, arrived: this.arrived,
+        v: this.v, limit: lim ? lim.v : 0, sim: this.sim ? this.sim.cur : 0, onRoute: this.onRoute, rerouting: this.rerouting, lost: this.lost, off: this.off, gpsWeak: this.gpsWeak, arrived: this.arrived,
         next, nextT: Math.max(0, next.t - P.t), nextD: Math.max(0, next.d - s),
         destT: Math.max(0, dest.t - P.t), destD: Math.max(0, dest.d - s),
         stops: R.stops.slice(this.reached).map(q => ({ ...q, inT: Math.max(0, q.t - P.t), inD: Math.max(0, q.d - s) })),
@@ -472,6 +477,12 @@
       return D;
     }
     remainingStops() { return this.R.stops.slice(this.reached); }
+    // nouveau tracé qui part de la position actuelle (retour vers le tracé, recalcul demandé) ; stops : étapes restantes
+    restart(path, stops) {
+      this.path = path; this.R = prepare(path, stops);
+      this.sFix = 0; this.disp.s = 0; this.blend = { ll: this.disp.ll.slice(), t0: performance.now() }; this.reached = 0; this.mi = -1;
+      this.offN = 0; this.wrongN = 0; this.onRoute = true; this.wasOn = false; this.lost = null; this.rerouted = true;
+    }
     // Nouveau tracé qui reprend exactement le tracé actuel jusqu'à la position (ajout ou retrait d'un détour de recharge) :
     // aucune requête, la position et les étapes déjà atteintes sont gardées. stops : toutes les étapes (atteintes comprises), avec ci.
     replace(path, stops) {
@@ -496,9 +507,8 @@
         const head = f.heading != null && !isNaN(f.heading) && this.v > 3 ? f.heading : null;
         const path = await route([[f.lon, f.lat], ...stops.map(q => [q.lon, q.lat])], head, this.o.routeOpts);
         if (seq !== this.rrSeq || this.stopped) return;
-        this.path = path; this.R = prepare(path, stops.map((q, j) => { const { ci, ...r } = q; return { ...r, wp: j + 1 }; }));
-        this.sFix = 0; this.disp.s = 0; this.blend = { ll: this.disp.ll.slice(), t0: performance.now() }; this.reached = 0; this.mi = -1; this.offN = 0; this.wrongN = 0; this.onRoute = true;
-        this.rerouting = false; this.rerouted = true;
+        this.restart(path, stops.map((q, j) => { const { ci, ...r } = q; return { ...r, wp: j + 1 }; }));
+        this.rerouting = false;
         this.onEvent('rerouted', { path }); this.update(true);
       } catch (e) {
         if (seq !== this.rrSeq) return;
