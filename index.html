@@ -38,12 +38,12 @@
   --map-btn: #ffffff;
   --text: #1c1c1c;
   --text-2: #5f6366;
-  --text-3: #9a9ea1;
+  --text-3: #6a6f72;          /* ≥ 4,5:1 sur la feuille (#f4f4f4) : heures, notes, unités */
   --accent: #1f1f1f;          /* bouton actif : noir */
   --accent-text: #ffffff;
   --green: #45b449;
   --green-soft: #e3f3e2;
-  --blue: #1a73e8;
+  --blue: #1967d2;            /* liens et icônes bleues : ≥ 4,5:1 sur la feuille */
   --line: rgba(0,0,0,.08);
   --shadow: 0 6px 24px rgba(20,40,40,.18);
   --map-shadow: 0 2px 10px rgba(20,40,40,.22);
@@ -51,6 +51,7 @@
   /* disponibilité des bornes (mêmes teintes que les icônes de la carte) */
   --free: #45b449;
   --busy: #e5484d;
+  --busy-text: #c62828;       /* rouge lisible pour du texte (batterie négative, erreurs, supprimer) */
   --grey-dot: #9aa3a5;
   --bm: #4a4ee0;          /* bleu des favoris */
 }
@@ -62,7 +63,7 @@
   --map-btn: #2b2d2d;
   --text: #f1f1f1;
   --text-2: #b8bcbd;
-  --text-3: #858a8b;
+  --text-3: #9da2a3;
   --accent: #ececec;          /* bouton actif : clair */
   --accent-text: #1c1c1c;
   --green: #7bc67b;
@@ -73,6 +74,7 @@
   --map-shadow: 0 2px 12px rgba(0,0,0,.45);
   --scrim: rgba(0,0,0,.35);
   --grey-dot: #7b8485;
+  --busy-text: #ff8a8d;
   --bm: #6d70ff;
 }
 
@@ -221,7 +223,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .n-sub .r { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-3); }
 #netSelBox .n-sub { margin-top: 4px; }
 .wrap { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip .c { opacity: .55; font-variant-numeric: tabular-nums; }
+.chip .c { opacity: .7; font-variant-numeric: tabular-nums; }
 .chip .x { width: 16px; height: 16px; margin-right: -3px; }
 .chip.ex { background: #fde8e7; color: #b42318; }
 [data-theme="night"] .chip.ex { background: #5a2a2a; color: #ffb4b0; }
@@ -270,9 +272,10 @@ svg.i.sm { width: 18px; height: 18px; }
 .seg button.on { background: var(--accent); color: var(--accent-text); }
 
 /* Curseur SoC */
-.soc { position: relative; height: 40px; border-radius: 20px; background: var(--btn); overflow: hidden; }
-.soc .fill { position: absolute; inset: 0 auto 0 0; background: var(--green); border-radius: 20px; min-width: 64px; }
-.soc .knob { position: absolute; top: 5px; width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.soc { position: relative; height: 40px; }
+.soc::before { content: ""; position: absolute; left: 0; right: 0; top: 17px; height: 6px; border-radius: 3px; background: var(--btn); }
+.soc .fill { position: absolute; left: 0; top: 17px; height: 6px; background: var(--green); border-radius: 3px; }
+.soc .knob { position: absolute; top: 6px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--green), 0 1px 4px rgba(0,0,0,.25); pointer-events: none; }
 [data-theme="night"] .soc .knob { background: #2a2c2c; }
 .soc input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; margin: 0; }
 
@@ -280,7 +283,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .filters { display: flex; flex: none; gap: 8px; overflow-x: auto; margin: 0 -18px 14px; padding: 0 18px; scrollbar-width: none; }
 .filters::-webkit-scrollbar { display: none; }
 .cards { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
-.ccard { background: var(--card); border-radius: 16px; padding: 14px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.ccard { background: var(--card); border-radius: 16px; padding: 14px; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
 .ccard .net { font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ccard .site { color: var(--text); opacity: .8; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ccard .badge { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; flex: none; }
@@ -291,7 +294,8 @@ svg.i.sm { width: 18px; height: 18px; }
 .ccard .pw svg { width: 16px; height: 18px; flex: none; }
 .ccard .pw .bolt { fill: var(--green); }
 .ccard .pw .plug { fill: none; stroke: var(--text-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ccard .stale { opacity: .5; }
+.ccard .stale { opacity: .72; }
+.ccard .age.stale, .st-meta .age.stale { opacity: 1; font-style: italic; }   /* âge de la donnée : grisé par sa couleur, pas en plus */
 .bolts { display: inline-flex; }
 .bolts svg { width: 15px; height: 18px; fill: currentColor; stroke: none; margin-right: -3px; }
 .ccard .bolts { color: var(--green); }
@@ -323,7 +327,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .st-meta .stalls.free::before { background: var(--free); }
 .st-meta .stalls.busy::before { background: var(--busy); }
 .st-meta .age { color: var(--text-3); font-size: 14px; }
-.st-meta .stale { opacity: .5; }
+.st-meta .stale { opacity: .72; }
 .nav-btn { flex-shrink: 0; width: 100%; height: 56px; border-radius: 28px; background: var(--accent); color: var(--accent-text);
   display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 500; }
 .nav-btn:active { transform: scale(.98); }
@@ -346,9 +350,10 @@ svg.i.sm { width: 18px; height: 18px; }
 #scrim.on.share { z-index: 12; }
 
 /* Bouton « i » des sources : discret, en bas à droite de la carte, suit la hauteur de la feuille */
-.info-btn { position: fixed; right: 12px; bottom: calc(var(--sheet-h, 0px) + 12px); z-index: 5; width: 30px; height: 30px;
-  display: grid; place-items: center; border-radius: 50%; color: var(--blue); opacity: .75; transition: bottom .25s, opacity .15s; }
-.info-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.info-btn { position: fixed; right: 12px; bottom: calc(var(--sheet-h, 0px) + 12px); z-index: 5; width: 32px; height: 32px; padding: 0; border: 0;
+  display: grid; place-items: center; border-radius: 50%; color: var(--text-2); background: var(--map-btn); box-shadow: var(--map-shadow); opacity: .92; transition: bottom .25s, opacity .15s; }
+.info-btn::before { content: ""; position: absolute; inset: -6px; }   /* zone tactile 44 px */
+.info-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .info-btn:active { opacity: 1; }
 .menu.info-pop { top: auto; bottom: calc(var(--sheet-h, 0px) + 50px); transform-origin: bottom right; width: min(280px, calc(100vw - 32px));
   max-height: calc(100dvh - var(--sheet-h, 0px) - 62px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; }
@@ -385,7 +390,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .switch input:checked + span::after { transform: translateX(20px); }
 .wide-btn { width: 100%; height: 54px; border-radius: 27px; background: var(--btn); font-size: 17px; font-weight: 500; flex: none; margin-top: 10px; }
 .wide-btn.primary { background: var(--accent); color: var(--accent-text); }
-.wide-btn.danger { color: var(--busy); }
+.wide-btn.danger { color: var(--busy-text); }
 .bm-empty { color: var(--text-2); text-align: center; padding: 18px 8px; font-size: 15px; }
 /* point posé sur la carte (clic droit / appui long) */
 .pin-marker { width: 24px; height: 28px; pointer-events: none; }
@@ -403,7 +408,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .bp-label { font-size: 15px; color: var(--text-2); margin: 18px 2px 4px; }
 .bp-addr { font-size: 17px; line-height: 1.35; margin: 0 2px; }
 .link-btn { display: block; margin: 16px auto 0; padding: 10px 16px; font-size: 17px; font-weight: 500; color: var(--text); }
-.link-btn.danger { color: var(--busy); }
+.link-btn.danger { color: var(--busy-text); }
 /* confirmation de suppression */
 #sheetBmDelete { z-index: 15; }
 #sheetBmDelete .sheet-head { grid-template-columns: 52px minmax(0, 1fr) 52px; }
@@ -471,7 +476,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .rt-tools { display: flex; justify-content: space-between; padding: 12px 4px 14px; }
 .rt-tools { gap: 8px; }
 .rt-tools button { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; color: var(--text); padding: 4px 6px; min-height: 40px; min-width: 0; }
-.rt-err { color: var(--busy); font-size: 14px; text-align: center; margin: -4px 0 10px; }
+.rt-err { color: var(--busy-text); font-size: 14px; text-align: center; margin: -4px 0 10px; }
 #btnRtPlan { margin-top: 0; }
 #btnRtPlan[disabled], .rt-tools button[disabled] { opacity: .4; pointer-events: none; }
 .rt-need { color: var(--text-2); font-size: 14px; text-align: center; margin: -4px 0 12px; }
@@ -513,7 +518,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .pl-card { background: var(--card); border-radius: 16px; padding: 14px 16px 13px; text-align: left; width: 100%; display: block; }
 .pl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
 .pl-dur { white-space: nowrap; font-size: 22px; font-weight: 600; letter-spacing: -.2px; }
-.pl-badge { font-size: 13px; font-weight: 600; color: #2f7d33; background: var(--green-soft); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.pl-badge { font-size: 13px; font-weight: 600; color: #276b2b; background: var(--green-soft); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 [data-theme="night"] .pl-badge { color: #9fe09f; }
 .pl-badge.grey { color: var(--text-2); background: var(--btn); }
 .pl-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; color: var(--text-2); font-size: 15px; }
@@ -680,7 +685,7 @@ body.nv-on .recenter { left: 104px; }
 .nv-bat { padding: 0 16px; gap: 9px; font-size: 20px; font-weight: 600; cursor: pointer; }
 .nv-bat svg, .nv-batv svg { width: 26px; height: 14px; flex: none; }
 .nv-batv { display: inline-flex; align-items: center; gap: 6px; flex: none; font-variant-numeric: tabular-nums; }
-.nv-batv.low { color: var(--busy); }
+.nv-batv.low { color: var(--busy-text); }
 .nv-next .nv-batv { flex: none; overflow: visible; font-size: 17px; }
 /* niveau de batterie (comme ABRP) : −, barre verte, + */
 .nv-socrow { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
@@ -737,7 +742,7 @@ body.nv-on .recenter { left: 104px; }
 .nv-stop .t b { font-weight: 400; font-variant-numeric: tabular-nums; }
 .nv-stop small { color: var(--text-2); font-size: 15px; padding-left: 30px; }
 .nv-leg { color: var(--text-2); font-size: 14px; padding-left: 8px; }
-.nv-stop .x { align-self: flex-start; margin: 6px 0 0 30px; font-size: 14px; color: var(--busy); }
+.nv-stop .x { align-self: flex-start; margin: 6px 0 0 30px; font-size: 14px; color: var(--busy-text); }
 
 /* ---------- Modes : guidage seul (m-nav), VE (m-ev) ---------- */
 body.m-nav .ev-only, body.m-nav #btnChargers, body.m-nav #btnPlChargers, body.m-nav #btnStopNear,
@@ -818,7 +823,7 @@ body.m-nav .nv-bat, body.m-nav #sheetNav .nv-socrow, body.m-nav #btnNavAddCh { d
 .tl-chg.auto .nm::after { content: "auto"; margin-left: 7px; font-size: 11px; font-weight: 600; color: var(--text-3); vertical-align: 1px; }
 .tl-leg.chg::before { border-left-style: dashed; }
 .pl-soc { font-variant-numeric: tabular-nums; }
-.pl-soc.low { color: var(--busy); }
+.pl-soc.low { color: var(--busy-text); }
 .pl-warn { display: flex; align-items: center; gap: 10px; background: #fff1d6; color: #7a4a00; border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.35; margin-top: 10px; }
 [data-theme="night"] .pl-warn { background: #4a3a1c; color: #ffd08a; }
 .pl-warn.busy { background: var(--card); color: var(--text-2); }
@@ -839,7 +844,7 @@ body.m-nav .nv-bat, body.m-nav #sheetNav .nv-socrow, body.m-nav #btnNavAddCh { d
 .chg-b button { width: 30px; height: 30px; border-radius: 50%; background: var(--btn); color: var(--text); font-size: 18px; line-height: 1; flex: none; }
 .chg-b button:disabled { opacity: .35; }
 .ccard .go small .soc-p { display: block; font-weight: 600; color: var(--text); font-size: 12.5px; margin-top: 1px; }
-.ccard .go small .soc-p.low { color: var(--busy); }
+.ccard .go small .soc-p.low { color: var(--busy-text); }
 /* recharge sur la carte : bulle blanche, éclair vert */
 .rt-stop.rt-chg { cursor: pointer; }
 /* masquer le tracé (construction du trajet) */
@@ -1543,6 +1548,17 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
     get(k, d) { try { const v = localStorage.getItem('ve:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('ve:' + k, JSON.stringify(v)); } catch {} },
   };
+  // Nom de lieu IRVE qui n'est qu'un identifiant technique (LFR3418EVCP02, TAO2143, PDC_01180_01011,
+  // « Réseau eborn/<uuid> ») : non affiché, l'adresse suffit.
+  function isCode(t) {
+    return !!t && (/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/i.test(t) || /^L?FR\w*\d\w*EVC?P\d+$/i.test(t)
+      || /^[A-Z]{3}\d{4}$/.test(t) || /^PDC_[\d_]+$/.test(t));
+  }
+  // marge haute pour cadrer un tracé : sous les boutons ronds du haut (+ hauteur d'un repère)
+  function topPad() {
+    const r = document.querySelector('.map-bar.left')?.getBoundingClientRect();
+    return Math.max(90, (r && r.bottom || 0) + 44);
+  }
   // Texte des boutons dans <span class="bt"> : sans cela un texte trop long ne peut pas finir par « … »
   // (aussi pour les boutons créés ou réécrits plus tard, d'où l'observateur)
   const BT = '.seg button, .chip, .sh-actions button, .rt-tools button, .wide-btn, .nav-btn, .pill-btn, .link-btn, .nv-act button, .section-title .link';
@@ -2050,7 +2066,7 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
   function loadDetails() {
     if (!details) details = getJSON('details.json').then(j => j.v === version ? j : getJSON('details.json', true)).then(j => {
       if (j.v !== version) return;
-      j.rows.forEach(([site, addr], k) => { const s = stations[k]; if (s) { s.site = site; s.addr = addr; } });
+      j.rows.forEach(([site, addr], k) => { const s = stations[k]; if (s) { s.site = isCode(site) ? '' : site; s.addr = addr; } });
       if (current === 'chargers') renderCards();
     }).catch(() => { details = null; });
     return details;
@@ -2135,7 +2151,8 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
   $('#cards').addEventListener('click', e => {
     const add = e.target.closest('[data-add]');
     if (add) { const s = byId.get(+add.dataset.add); if (s) addChargerStop(s); return; }
-    const b = e.target.closest('[data-go]'); if (!b) return;
+    // toute la carte ouvre la borne (pas seulement le bouton rond)
+    const card = e.target.closest('.ccard'); const b = e.target.closest('[data-go]') || (card && card.querySelector('[data-go]')); if (!b) return;
     const s = stations.find(x => String(x.id) === b.dataset.go);
     selectStation(s, { zoom: 15 });
   });
@@ -2565,8 +2582,8 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
     setSeg($('#segStops'), plan.stops); setSeg($('#segVmax'), plan.vmax);
     $('#soc').value = plan.soc; $('#socVal').textContent = plan.soc + ' %';
     const p = plan.soc / 80;
-    $('#socFill').style.width = `calc(${p * 100}% + ${64 * (1 - p)}px)`;
-    $('#socKnob').style.left = `calc(${p * 100}% + ${64 * (1 - p)}px - 35px)`;
+    $('#socFill').style.width = `calc(${p} * (100% - 28px) + 14px)`;
+    $('#socKnob').style.left = `calc(${p} * (100% - 28px))`;
     $$('#avoid .chip').forEach(c => c.classList.toggle('on', plan.avoid.includes(c.dataset.v)));
     $('#btnOptOk').classList.toggle('ready', JSON.stringify(plan) !== JSON.stringify(saved));
     $('#btnOptOk').classList.toggle('ghost', JSON.stringify(plan) === JSON.stringify(saved));
@@ -3357,7 +3374,7 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
     if (!rt?.legs) return;
     const b = routeBounds(); rt.moved = false; showRecenter(false);
     // le marge laissée par un easeTo précédent (fiche du repère, etc.) s'ajouterait à celle-ci et décentrerait le trajet
-    requestAnimationFrame(() => map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }).fitBounds(b, { padding: { top: 90, bottom: sheetH() + 30, left: 40, right: 40 }, duration: 600, maxZoom: 14 }));
+    requestAnimationFrame(() => map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }).fitBounds(b, { padding: { top: topPad(), bottom: sheetH() + 30, left: 40, right: 40 }, duration: 600, maxZoom: 14 }));
   }
   // « Recentrer » : seulement si l'utilisateur a déplacé ou zoomé la carte ET que le trajet n'est plus entièrement visible
   // (au-dessus de la feuille). Un toucher recadre sur tout le trajet.
@@ -3887,7 +3904,7 @@ body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:
     const v = P.vars[P.sel], x = tollParts(v)[k], cs = v.path?.points?.coordinates;
     if (P.tollSel != null && x && cs) {
       const seg = cs.slice(x.a, x.b + 1), b = seg.reduce((B, c) => B.extend(c), new maplibregl.LngLatBounds(seg[0], seg[0]));
-      map.fitBounds(b, { padding: { top: 90, left: 50, right: 50, bottom: (sheets.route.offsetHeight || 300) + 30 }, duration: 600, maxZoom: 12 });
+      map.fitBounds(b, { padding: { top: topPad(), left: 50, right: 50, bottom: (sheets.route.offsetHeight || 300) + 30 }, duration: 600, maxZoom: 12 });
       if (fromMap) toast(`${x.ref || 'Péage'} · ${Math.round(x.km)} km · ≈ ${eurUp(x.eur)}`);
     }
   }
