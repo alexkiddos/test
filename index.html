@@ -107,7 +107,7 @@ svg.i.sm { width: 18px; height: 18px; }
   background: var(--sheet); border-radius: 24px 24px 0 0; box-shadow: var(--shadow);
   padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
   transform: translateY(0); transition: transform .28s cubic-bezier(.2,.8,.2,1);
-  max-height: 86vh; display: flex; flex-direction: column;
+  max-height: 86vh; max-height: 86dvh; display: flex; flex-direction: column;
 }
 .sheet.hidden { transform: translateY(110%); pointer-events: none; }
 /* Feuilles pleine hauteur : remontent jusqu'en haut de la page, par-dessus les boutons */
@@ -117,10 +117,10 @@ svg.i.sm { width: 18px; height: 18px; }
 .handle-zone { display: flex; justify-content: center; margin: -10px -18px 0; padding: 10px 0 2px; cursor: pointer; }
 .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -18px; padding: 0 18px; overscroll-behavior: contain; }
 
-.sheet-head { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin-bottom: 14px; }
+.sheet-head { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; gap: 8px; align-items: center; margin-bottom: 14px; }
 .sheet-head > :first-child { justify-self: start; }
 .sheet-head > :last-child { justify-self: end; }
-.sheet-head h2 { white-space: nowrap; margin: 0; text-align: center; font-size: 21px; font-weight: 600; }
+.sheet-head h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; margin: 0; text-align: center; font-size: 21px; font-weight: 600; }
 .sq-btn { width: 48px; height: 48px; border-radius: 50%; background: var(--btn); display: grid; place-items: center; transition: background .15s, transform .12s; }
 .sq-btn:hover { background: var(--btn-hover); }
 .sq-btn:active { transform: scale(.94); }
@@ -139,7 +139,7 @@ svg.i.sm { width: 18px; height: 18px; }
   border-radius: 999px; background: var(--card);
 }
 [data-theme="night"] .search { background: #3a3c3c; }
-.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; color: var(--text); }
+.search input { flex: 1; min-width: 0; text-overflow: ellipsis; border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; color: var(--text); }
 .search input::placeholder { color: var(--text-3); }
 .search-row .sq-btn { width: 52px; height: 52px; border-radius: 50%; flex: none; }
 [data-theme="day"] .search-row .sq-btn { background: var(--btn); }
@@ -195,7 +195,7 @@ svg.i.sm { width: 18px; height: 18px; }
 
 .recent { margin-top: 16px; }
 .section-title { font-size: 17px; font-weight: 500; margin: 20px 0 10px; display: flex; justify-content: space-between; align-items: center; }
-.section-title .link { font-size: 15px; font-weight: 500; padding: 4px 8px; border-radius: 999px; }
+.section-title .link { font-size: 15px; font-weight: 500; padding: 4px 8px; min-height: 36px; flex: none; border-radius: 999px; }
 .section-title .link:hover { background: var(--btn); }
 .section-title .val { font-weight: 500; }
 /* --- Filtres : réseaux (recherche, sélection épinglée, zone, Mes réseaux, liste complète) --- */
@@ -248,8 +248,8 @@ svg.i.sm { width: 18px; height: 18px; }
 [data-theme="night"] .res mark { color: #7fd4a0; }
 .n-letter { font-size: 13px; font-weight: 700; color: var(--text-3); padding: 12px 6px 2px; }
 #sheetNets .scroll { padding-right: 30px; }
-.az { position: absolute; right: 6px; top: 190px; bottom: 100px; display: flex; flex-direction: column; justify-content: center; font-size: 11px; font-weight: 600; color: var(--text-3); z-index: 2; touch-action: none; user-select: none; }
-.az button { padding: 1px 6px; color: inherit; font: inherit; }
+.az { position: absolute; right: 6px; top: 190px; bottom: calc(100px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; font-size: 11px; font-weight: 600; color: var(--text-3); z-index: 2; touch-action: none; user-select: none; }
+.az button { padding: 1px 6px; color: inherit; font: inherit; flex: 0 1 auto; min-height: 0; line-height: 1.15; overflow: hidden; }
 .n-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--sheet); box-shadow: 0 -12px 18px var(--sheet); z-index: 3; }
 .n-foot .wide-btn { margin: 0; }
 .n-lbl { color: var(--text-2); font-size: 14px; margin: 2px 2px 0; }
@@ -302,7 +302,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .empty { padding: 26px 10px; text-align: center; color: var(--text-2); }
 
 /* Fiche station (clic sur une icône de la carte) */
-#sheetStation .sheet-head { grid-template-columns: auto 1fr auto; margin-bottom: 10px; }
+#sheetStation .sheet-head { grid-template-columns: auto minmax(0, 1fr) auto; margin-bottom: 10px; }
 .st-name { font-size: 25px; font-weight: 500; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-site { font-size: 16px; color: var(--text); opacity: .8; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-addr { font-size: 16px; color: var(--text-2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -324,7 +324,7 @@ svg.i.sm { width: 18px; height: 18px; }
 
 /* Feuille « Partager » (par-dessus la fiche station) */
 #sheetShare { z-index: 13; }
-#sheetShare .sheet-head { grid-template-columns: 48px 1fr 48px; }
+#sheetShare .sheet-head { grid-template-columns: 48px minmax(0, 1fr) 48px; }
 #sheetShare .sq-btn.round { border-radius: 50%; background: var(--accent); color: var(--accent-text); width: 52px; height: 52px; }
 .sh-name { font-size: 25px; font-weight: 500; margin: 6px 0 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; margin-bottom: 18px; }
@@ -344,11 +344,14 @@ svg.i.sm { width: 18px; height: 18px; }
   display: grid; place-items: center; border-radius: 50%; color: var(--blue); opacity: .75; transition: bottom .25s, opacity .15s; }
 .info-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .info-btn:active { opacity: 1; }
-.menu.info-pop { top: auto; bottom: calc(var(--sheet-h, 0px) + 50px); transform-origin: bottom right; width: 280px; }
+.menu.info-pop { top: auto; bottom: calc(var(--sheet-h, 0px) + 50px); transform-origin: bottom right; width: min(280px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--sheet-h, 0px) - 62px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; }
+/* peu de place au-dessus de la feuille (petit écran) : les sources s'ouvrent sous les boutons du haut */
+.menu.info-pop.top { top: calc(76px + env(safe-area-inset-top)); bottom: auto; transform-origin: top right; max-height: calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 
 /* Favoris (« Destinations enregistrées ») */
 #sheetBookmarks { height: min(78dvh, 640px); }
-#sheetBookmarks .sheet-head, #sheetBookmark .sheet-head { grid-template-columns: 52px 1fr 52px; }
+#sheetBookmarks .sheet-head, #sheetBookmark .sheet-head { grid-template-columns: 52px minmax(0, 1fr) 52px; }
 .sq-btn.ok { background: var(--accent); color: var(--accent-text); }
 .bm-list { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
 .bm-item { display: flex; align-items: center; gap: 8px; touch-action: pan-y; }
@@ -381,7 +384,7 @@ svg.i.sm { width: 18px; height: 18px; }
 /* point posé sur la carte (clic droit / appui long) */
 .pin-marker { width: 24px; height: 28px; pointer-events: none; }
 .pin-marker svg { display: block; width: 24px; height: 28px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
-#sheetPin .pin-head { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; margin-bottom: 14px; }
+#sheetPin .pin-head { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; margin-bottom: 14px; }
 #sheetPin .pin-head h2 { margin: 0; text-align: center; font-size: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sheetPin .pin-head .sq-btn { grid-column: 3; justify-self: end; }
 #sheetPin .nav-btn { margin-bottom: 16px; }
@@ -397,7 +400,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .link-btn.danger { color: var(--busy); }
 /* confirmation de suppression */
 #sheetBmDelete { z-index: 15; }
-#sheetBmDelete .sheet-head { grid-template-columns: 52px 1fr 52px; }
+#sheetBmDelete .sheet-head { grid-template-columns: 52px minmax(0, 1fr) 52px; }
 #scrim.on.bmdel { z-index: 14; }
 .danger-btn { width: 100%; height: 54px; border-radius: 27px; background: #ff3b4e; color: #fff; font-size: 17px; font-weight: 500; }
 /* éditeur d'un favori : feuille posée par-dessus la liste, qui reste visible assombrie */
@@ -416,7 +419,7 @@ svg.i.sm { width: 18px; height: 18px; }
 
 /* Menu */
 .menu {
-  position: fixed; top: calc(76px + env(safe-area-inset-top)); right: 16px; z-index: 20; width: 270px;
+  position: fixed; top: calc(76px + env(safe-area-inset-top)); right: 16px; z-index: 20; width: min(270px, calc(100vw - 32px));
   background: var(--sheet); border-radius: 18px; padding: 14px; box-shadow: var(--shadow);
   transform-origin: top right; transition: opacity .18s, transform .18s;
 }
@@ -445,7 +448,7 @@ svg.i.sm { width: 18px; height: 18px; }
 .me { width: 18px; height: 18px; border-radius: 50%; background: var(--blue); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(26,115,232,.25); }
 
 /* ---------- Itinéraire : fiche « Destinations », tracé estimé, points de passage ---------- */
-#sheetRoute .sheet-head { grid-template-columns: 52px 1fr 52px; margin-bottom: 12px; }
+#sheetRoute .sheet-head { grid-template-columns: 52px minmax(0, 1fr) 52px; margin-bottom: 12px; }
 /* fiche Destinations repliable (comme ABRP) : glisser la poignée ou l'en-tête vers le bas / le haut */
 #sheetRoute.collapsed .sheet-head { margin-bottom: 0; }
 #rtGrip, #rtHead { touch-action: none; }
@@ -460,7 +463,8 @@ svg.i.sm { width: 18px; height: 18px; }
 .rt-row .x { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--text-2); flex: none; }
 .rt-row .x:hover { background: var(--btn); }
 .rt-tools { display: flex; justify-content: space-between; padding: 12px 4px 14px; }
-.rt-tools button { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; color: var(--text); padding: 4px 6px; }
+.rt-tools { gap: 8px; }
+.rt-tools button { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; color: var(--text); padding: 4px 6px; min-height: 40px; text-align: left; }
 .rt-err { color: var(--busy); font-size: 14px; text-align: center; margin: -4px 0 10px; }
 #btnRtPlan { margin-top: 0; }
 #btnRtPlan[disabled], .rt-tools button[disabled] { opacity: .4; pointer-events: none; }
@@ -501,8 +505,8 @@ svg.i.sm { width: 18px; height: 18px; }
 #sheetRoute.expanded .pl-peek, #sheetRoute:not(.expanded) .pl-full { display: none; }
 .pl-full { flex: 1 1 auto; }
 .pl-card { background: var(--card); border-radius: 16px; padding: 14px 16px 13px; text-align: left; width: 100%; display: block; }
-.pl-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.pl-dur { font-size: 22px; font-weight: 600; letter-spacing: -.2px; }
+.pl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.pl-dur { white-space: nowrap; font-size: 22px; font-weight: 600; letter-spacing: -.2px; }
 .pl-badge { font-size: 13px; font-weight: 600; color: #2f7d33; background: var(--green-soft); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 [data-theme="night"] .pl-badge { color: #9fe09f; }
 .pl-badge.grey { color: var(--text-2); background: var(--btn); }
@@ -559,7 +563,7 @@ svg.i.sm { width: 18px; height: 18px; }
 /* fiches posées par-dessus le trajet : étape, variantes */
 .ov-sheet { z-index: 13; max-height: 88dvh; }
 #scrim.on.ov { z-index: 12; }
-.ov-sheet .sheet-head { grid-template-columns: 52px 1fr 52px; margin-bottom: 6px; }
+.ov-sheet .sheet-head { grid-template-columns: 52px minmax(0, 1fr) 52px; margin-bottom: 6px; }
 .ov-t { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 600; margin: 2px 2px 4px; min-width: 0; }
 .ov-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-t svg.i { width: 26px; height: 26px; }
@@ -677,7 +681,7 @@ body.nv-on .recenter { left: 104px; }
 .nv-full { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.2,.8,.2,1); }
 #sheetNav.expanded .nv-full { grid-template-rows: 1fr; }
 .nv-full > div { min-height: 0; overflow: hidden; }
-#sheetNav.expanded .nv-full > div { overflow-y: auto; max-height: calc(86vh - 190px); }
+#sheetNav.expanded .nv-full > div { overflow-y: auto; max-height: calc(86vh - 190px); max-height: calc(86dvh - 190px); }
 .nv-card { background: var(--card); border-radius: 16px; overflow: hidden; margin-top: 14px; }
 .nv-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; width: 100%; text-align: left; font-size: 16px; color: var(--text); }
 .nv-row + .nv-row { border-top: 1px solid var(--line); }
@@ -771,7 +775,7 @@ body.peek-on .info-btn { bottom: calc(var(--sheet-h, 0px) + 66px); }
 body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v { visibility: hidden; pointer-events: none; }
 .peek-btn.away { opacity: 0; pointer-events: none; }
 /* fond de carte pendant le guidage */
-.nv-lpop { position: fixed; z-index: 7; right: 76px; bottom: calc(var(--sheet-h, 0px) + 12px); width: 264px; background: var(--sheet); border-radius: 18px; padding: 12px; box-shadow: var(--shadow);
+.nv-lpop { position: fixed; z-index: 7; right: 76px; bottom: calc(var(--sheet-h, 0px) + 12px); width: min(264px, calc(100vw - 88px)); background: var(--sheet); border-radius: 18px; padding: 12px; box-shadow: var(--shadow);
   transform-origin: bottom right; transition: opacity .16s, transform .16s; }
 .nv-lpop.hidden, body.nv-exp .nv-lpop { opacity: 0; transform: scale(.92); pointer-events: none; }
 .lp-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
@@ -802,6 +806,48 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
 .nv-miss .b button.def i { animation: miss-cd 15s linear forwards; }
 @keyframes miss-cd { from { width: 100%; } to { width: 0; } }
 .opt-note { color: var(--text-3); font-size: 12.5px; margin: 8px 4px 0; line-height: 1.35; }
+
+/* ---------- Petits écrans en portrait ---------- */
+/* feuilles sans zone de défilement : si le contenu dépasse (petit écran, grand texte), la feuille défile
+   au lieu d'écraser ou de couper ses blocs */
+.ov-sheet, #sheetStation, #sheetShare, #sheetPin, #sheetBmPlace, #sheetBmDelete, #sheetNetPreset { overflow-y: auto; overscroll-behavior: contain; }
+.ov-sheet > :not(.vlist):not(.nv-stops), #sheetStation > *, #sheetShare > *, #sheetPin > *, #sheetBmPlace > *, #sheetBmDelete > *, #sheetNetPreset > * { flex-shrink: 0; }
+/* feuille haute : les petits boutons posés au-dessus d'elle iraient sur ceux du haut de l'écran */
+body.sheet-tall .info-btn, body.sheet-tall .peek-btn, body.sheet-tall .recenter:not(#nvRecenter) { opacity: 0; pointer-events: none; }
+.seg button { min-width: 0; }
+/* sélecteur de mode : « Planificateur » doit tenir sans déborder sur « VE » */
+@media (max-width: 419px) {
+  .mode-seg button svg.i { display: none; }
+}
+@media (max-width: 359px) {
+  .mode-seg button { font-size: 14px; padding: 0 2px; }
+  .sheet-head h2 { font-size: 19px; }
+  .sq-btn { width: 44px; height: 44px; }
+  .sheet-head .pill-btn { height: 40px; padding: 0 14px; font-size: 15px; }
+  .sh-actions { gap: 8px; }
+  .sh-actions button { padding: 0 8px; gap: 6px; font-size: 14.5px; }
+  .veh-row .lb { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+  .veh-row { gap: 6px; padding-left: 12px; }
+  .veh-row b { min-width: 58px; }
+  .veh-row .sq { width: 36px; height: 36px; }
+  .seg button { font-size: 15px; }
+}
+@media (max-width: 309px) {
+  .mode-seg button { font-size: 12.5px; }
+  .sh-actions button { white-space: normal; line-height: 1.15; font-size: 14px; }
+  .pl-dur { font-size: 20px; }
+  .st-name, .sh-name { font-size: 22px; }
+  .n-sub { flex-wrap: wrap; }
+  .veh-row .lb { font-size: 14.5px; }
+  .veh-row b { min-width: 50px; }
+  .veh-row .sq { width: 34px; height: 34px; }
+  #sheetHome.searching .chip { font-size: 14px; gap: 4px; padding: 0 4px; }
+  #sheetHome.searching .chip svg { width: 15px; height: 15px; }
+}
+@media (max-height: 700px) {
+  .az { font-size: 10px; }
+  .az button { padding: 0 6px; }
+}
 </style>
 </head>
 <body data-theme="day">
@@ -2207,7 +2253,14 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
   let navTraceData = { type: 'FeatureCollection', features: [] };   // tronçons du tracé pour la partie parcourue (navLine)
   const sheetH = () => sheets[current].offsetHeight || 0;
   // hauteur de la feuille visible (sert à placer le bouton « i » juste au-dessus)
-  function syncPad() { requestAnimationFrame(() => document.documentElement.style.setProperty('--sheet-h', (sheets[current]?.offsetHeight || 0) + 'px')); }
+  function syncPad() { requestAnimationFrame(() => {
+    const h = sheets[current]?.offsetHeight || 0;
+    document.documentElement.style.setProperty('--sheet-h', h + 'px');
+    // place libre entre les boutons du haut et la feuille : sous ~110 px (60 px sans le bouton « œil »),
+    // les petits boutons posés sur la feuille (sources, œil, recentrer) chevaucheraient ceux du haut
+    const top = document.querySelector('.map-bar.right').getBoundingClientRect().bottom;
+    document.body.classList.toggle('sheet-tall', innerHeight - h - top < (document.body.classList.contains('peek-on') ? 110 : 60));
+  }); }
   { const ro = new ResizeObserver(() => syncPad()); Object.values(sheets).forEach(el => ro.observe(el)); }
   function openSheet(name) {
     if (name === 'filter') { sheets.filter.classList.remove('hidden'); renderFilters(); return; }
@@ -2246,7 +2299,12 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
   $('#btnChargers').addEventListener('click', () => { const was = current === 'chargers' && !chMode; chMode = null; was ? closeAll() : openSheet('chargers'); });
   $('#btnOptions').addEventListener('click', () => openSheet('options'));
   $('#btnMenu').addEventListener('click', () => $('#menu').classList.toggle('hidden'));
-  $('#btnInfo').addEventListener('click', () => { $('#infoPop').classList.toggle('hidden'); $('#menu').classList.add('hidden'); });
+  $('#btnInfo').addEventListener('click', () => {
+    const pop = $('#infoPop'); pop.classList.toggle('hidden'); $('#menu').classList.add('hidden');
+    // pas assez de place au-dessus de la feuille pour tout le texte : ouverture sous les boutons du haut
+    pop.classList.remove('top');
+    if (!pop.classList.contains('hidden') && pop.scrollHeight > pop.clientHeight + 1) pop.classList.add('top');
+  });
   $('#segTheme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { themePref = b.dataset.v; store.set('theme', themePref); applyTheme(); } });
   $('#segVariant').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { variant = b.dataset.v; store.set('variant', variant); applyTheme(); } });
   addEventListener('resize', syncPad);
