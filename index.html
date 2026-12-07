@@ -1394,7 +1394,7 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
   let appMode = store.get('mode', 'plan');
   const isEV = () => appMode !== 'nav', isPlan = () => appMode === 'plan';
   // pourcentage de batterie prévu : négatif si l'autonomie ne suffit pas (« −12 % » : il manque 12 % pour y arriver)
-  const pct = p => { const r = Math.round(p); return (r < 0 ? '−' + -r : r) + ' %'; };
+  const pct = p => { const r = Math.round(p); return (r < 0 ? '−' + -r : r) + '\u00a0%'; };
   // véhicule (ve:car) : batterie utile (kWh), consommation (kWh/100 km), puissance de charge max (kW)
   const VEH_DEF = { kwh: 52, cons: 18, kw: 100 };
   let veh = { ...VEH_DEF, ...store.get('car', {}) };

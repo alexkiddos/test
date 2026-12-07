@@ -156,7 +156,7 @@ Choisis sur l'accueil (carte sous les favoris, à la place du choix de véhicule
 | Mode | Ce qui change |
 |---|---|
 | **Guidage** | aucune notion électrique : bornes masquées sur la carte, pas de batterie, pas de bornes sur le trajet |
-| **VE** | batterie prévue à chaque étape, à l'arrivée et à chaque borne de la liste « Bornes sur le trajet » ; alerte « Batterie vide vers le km N » ; les recharges sont choisies par l'utilisateur (« + » d'une borne) |
+| **VE** | batterie prévue à chaque étape, à l'arrivée et à chaque borne de la liste « Bornes sur le trajet » ; alerte « Batterie vide vers le km N » ; les prévisions deviennent négatives (« −12 % », en rouge) quand l'autonomie ne suffit pas ; les recharges sont choisies par l'utilisateur (« + » d'une borne) |
 | **Planificateur** | arrêts de recharge calculés automatiquement, recalculés pendant le guidage |
 
 - **Véhicule** (`ve:car`) : batterie utile (kWh), consommation (kWh/100 km), puissance de charge max (kW) ;
