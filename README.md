@@ -180,7 +180,7 @@ pointillé, liseré blanc). Le guidage suit le tracé recomposé (principal → 
 détour ; ajouter une borne pendant le guidage ne recalcule rien d'autre, en retirer une ne fait aucune requête.
 En mode planificateur, changer la batterie pendant le guidage (ou retirer / ajouter une borne) recalcule les recharges
 à venir depuis la position ; à une borne atteinte, la batterie est comptée au niveau prévu (réglable).
-Un recalcul complet (sortie du tracé) passe par les bornes restantes, qui sont alors sur la nouvelle trace principale.
+Sortir du tracé ne recalcule rien : voir « Hors du tracé » dans la section Guidage.
 La projection GPS tient compte du cap : un aller-retour dans la même rue (borne en impasse) n'est pas pris pour un
 contresens.
 
@@ -225,10 +225,16 @@ position sur ce tracé, sans requête, sauf les recalculs.
   Déplié (toucher ou glisser la poignée) : prochain arrêt (bouton « passer »), « N arrêts de plus », arrivée ;
   Ajouter un arrêt (bornes sur le trajet ou recherche d'un lieu), Partager mon arrivée, Options du trajet, **Fin**.
   Feuille « Arrêts » : heures et tronçons entre les arrêts, retirer une étape.
-- **Hors du tracé** (3 positions au-delà de ~30 m) ou **à contresens** : bandeau gris « Recalcul de l'itinéraire… »,
-  requête depuis la position vers les étapes restantes, avec le cap (`headings`) pour ne pas proposer de
-  demi-tour ; revenu sur le tracé avant la réponse : recalcul abandonné. Échec : nouvel essai 10 s plus tard.
-  Ajout / retrait d'étape et changement d'options : même recalcul depuis la position.
+- **Aucun recalcul automatique.** **Hors du tracé** (3 positions au-delà de ~30 m) ou **à contresens** (4 positions) :
+  annonce vocale, bandeau gris « Hors du tracé · Tracé à 270 m » avec le bouton **« Me guider vers le tracé »**
+  (consignes et limitation de vitesse suspendues). Revenu seul sur le tracé : le bandeau disparaît.
+  Le bouton calcule un seul trajet de retour (1 requête), de la position avec le cap vers un point de la trace
+  principale ~1 km plus loin, rejoint dans le bon sens, jamais au milieu d'un détour de recharge à venir ni au-delà
+  de la prochaine étape ; il est dessiné en trace secondaire. La trace principale et les recharges ne changent pas.
+- **Recalcul complet seulement sur demande** : étape ajoutée par recherche, étape retirée, options du trajet changées
+  (bandeau « Recalcul de l'itinéraire… », depuis la position, avec le cap). Les bornes restantes sont alors des étapes
+  de la nouvelle trace principale.
+- **Détour de recharge commencé** (sortie passée) : figé, ni retiré ni remplacé par le planificateur.
 - **Batterie** (modes VE, comme ABRP) : pastille du niveau actuel sous le bandeau ; la toucher ouvre « Batterie du véhicule »
   (−, barre verte à glisser, +). Panneau replié : prochain arrêt avec la batterie prévue à son arrivée (et le niveau
   visé pour une recharge) ; déplié : « N arrêts », arrivée (heure avec les temps de charge, batterie prévue), même barre.

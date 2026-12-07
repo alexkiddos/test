@@ -4089,8 +4089,9 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
     if (nvIn.innerHTML !== h) nvIn.innerHTML = h;
     const kmh = Math.round(st.v * 3.6);
     $('#nvV').textContent = kmh;
-    $('#nvLim').hidden = !st.limit; $('#nvLim').textContent = st.limit ? Math.round(st.limit) : '';
-    $('#nvSpeed').classList.toggle('over', !!st.limit && kmh > Math.round(st.limit) + 2);
+    const lim = st.lost ? 0 : st.limit;                 // hors du tracé : la limitation du tracé ne vaut pas ici
+    $('#nvLim').hidden = !lim; $('#nvLim').textContent = lim ? Math.round(lim) : '';
+    $('#nvSpeed').classList.toggle('over', !!lim && kmh > Math.round(lim) + 2);
     const then = !st.arrived && !st.rerouting && st.after && st.dist < 300;
     $('#nvThen').hidden = !then;
     if (then) {
