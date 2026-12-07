@@ -1393,6 +1393,8 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
   //   'plan' : planificateur : arrêts de recharge calculés, puis ajustés pendant le guidage
   let appMode = store.get('mode', 'plan');
   const isEV = () => appMode !== 'nav', isPlan = () => appMode === 'plan';
+  // pourcentage de batterie prévu : négatif si l'autonomie ne suffit pas (« −12 % » : il manque 12 % pour y arriver)
+  const pct = p => { const r = Math.round(p); return (r < 0 ? '−' + -r : r) + ' %'; };
   // véhicule (ve:car) : batterie utile (kWh), consommation (kWh/100 km), puissance de charge max (kW)
   const VEH_DEF = { kwh: 52, cons: 18, kw: 100 };
   let veh = { ...VEH_DEF, ...store.get('car', {}) };
@@ -3555,7 +3557,7 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
     $('#plWarn').innerHTML = warn; $('#plWarnPeek').innerHTML = warn;
     const chRow = x => `<button class="tl-chg${x.c.user ? '' : ' auto'}" data-chg="${x.c.s.id}"><svg class="i ic"><use href="#i-bolt"/></svg>
         <span class="nm">${esc(x.c.s.net)}</span><span class="tm">${hhmm(x.arr)}<small>→ ${hhmm(x.dep)}</small></span><span class="more"><svg class="i sm"><use href="#i-vert"/></svg></span>
-        <span class="sub"><b>${Math.max(0, Math.round(x.socA))} % → ${x.socB} %</b> · ${x.min} min · ${x.c.s.kw || '?'} kW${x.c.det && x.c.det.extraT > 60 ? ` · détour +${Math.round(x.c.det.extraT / 60)} min` : ''}</span></button>`;
+        <span class="sub"><b>${pct(x.socA)} → ${x.socB} %</b> · ${x.min} min · ${x.c.s.kw || '?'} kW${x.c.det && x.c.det.extraT > 60 ? ` · détour +${Math.round(x.c.det.extraT / 60)} min` : ''}</span></button>`;
     $('#plTl').innerHTML = s.map((x, k) => {
       const first = !k, last = k === s.length - 1, p = x.p;
       const icon = first ? (p.icon === 'locate' ? 'locate' : 'pin') : last ? 'flag' : p.icon === 'bolt' ? 'bolt' : 'pin';
@@ -3759,7 +3761,7 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
       const sp = isEV() ? socAlong(V, km + off) : null;
       return `<article class="ccard${added ? ' added' : ''}">
         <div class="net" title="${esc(s.net)}">${esc(s.net)}</div>
-        <div class="go"><button class="sq-btn" data-add="${s.id}" aria-label="${added ? 'Déjà au trajet' : 'Ajouter au trajet'}"><svg class="i"><use href="#i-${added ? 'check' : 'plus'}"/></svg></button><small><b>km ${Math.round(km / 1000)}</b>${det}${sp != null ? `<span class="soc-p${sp < 10 ? ' low' : ''}">${Math.max(0, Math.round(sp))} %</span>` : ''}</small></div>
+        <div class="go"><button class="sq-btn" data-add="${s.id}" aria-label="${added ? 'Déjà au trajet' : 'Ajouter au trajet'}"><svg class="i"><use href="#i-${added ? 'check' : 'plus'}"/></svg></button><small><b>km ${Math.round(km / 1000)}</b>${det}${sp != null ? `<span class="soc-p${sp < 10 ? ' low' : ''}">${pct(sp)}</span>` : ''}</small></div>
         ${s.site ? `<div class="site">${esc(s.site)}</div>` : ''}
         <div class="addr">${esc(s.addr || '—')}</div>
         <div class="meta">${powerHtml(s)}${availHtml(s)}</div>
@@ -4048,9 +4050,9 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
   // à chaque arrêt en est déduit. Dernier niveau réglé gardé dans le navigateur (ve:navSoc).
   // consommation : profil du véhicule (fiche « Véhicule », ve:car) ; hors guidage, le niveau réglé est la batterie au départ
   const socNow = () => !nav ? socStart : Math.max(0, Math.min(100, nav.bat.soc - (nav.odo - nav.bat.odo) * perM()));
-  const socAt = d => Math.max(0, socNow() - d * perM());
+  const socAt = d => socNow() - d * perM();            // prévision : peut être négative (autonomie insuffisante)
   const BAT_SVG = p => `<svg viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="21" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="23" y="4.5" width="2.5" height="5" rx="1" fill="currentColor"/><rect x="3.5" y="3.5" width="${Math.max(1, 15 * p / 100).toFixed(1)}" height="7" rx="1.2" fill="currentColor"/></svg>`;
-  const batHtml = (p, pill = false) => !isEV() ? '' : pill ? `${BAT_SVG(p)}${Math.round(p)} %` : `<span class="nv-batv${p < 10 ? ' low' : ''}">${BAT_SVG(p)}${Math.max(0, Math.round(p))} %</span>`;
+  const batHtml = (p, pill = false) => !isEV() ? '' : pill ? `${BAT_SVG(p)}${Math.round(p)} %` : `<span class="nv-batv${p < 10 ? ' low' : ''}">${BAT_SVG(p)}${pct(p)}</span>`;
   // quiet : réglage automatique (recharge atteinte) : pas de nouvelle planification
   function setSoc(v, { quiet = false } = {}) {
     v = Math.max(0, Math.min(100, Math.round(v)));
@@ -4505,9 +4507,9 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
     if (isPlan() && !stations.length) return box('Chargement des bornes…', false, ' busy');
     if (v.detBusy) return box('Calcul des détours vers les bornes…', false, ' busy');
     if (isPlan() && v.chErr) return box(esc(v.chErr));
-    if (s.zero != null) return box(`Batterie vide vers le km ${Math.round(s.zero / 1000)} : ajoutez une recharge.`);
     const last = s[s.length - 1];
-    if (last.soc < 5) return box(`Arrivée avec ${Math.max(0, Math.round(last.soc))} % seulement.`);
+    if (s.zero != null) return box(`Batterie vide vers le km ${Math.round(s.zero / 1000)}${last.soc < 0 ? ` (arrivée à ${pct(last.soc)})` : ''} : ajoutez une recharge.`);
+    if (last.soc < 5) return box(`Arrivée avec ${pct(last.soc)} seulement.`);
     return '';
   }
   function addPlanCharge(s) {
@@ -4518,7 +4520,7 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
   let chEd = null;
   function showCharge(t, sub, a, b, min) {
     $('#chgT').textContent = t; $('#chgS').textContent = sub; $('#chgS').hidden = !sub;
-    $('#chgBox').innerHTML = `<div><b>${Math.max(0, Math.round(a))} %</b><small>à l'arrivée</small></div><div><b>${b} %</b><small>au départ</small></div><div><b>${min} min</b><small>de charge</small></div>`;
+    $('#chgBox').innerHTML = `<div><b>${pct(a)}</b><small>à l'arrivée</small></div><div><b>${b} %</b><small>au départ</small></div><div><b>${min} min</b><small>de charge</small></div>`;
     openOv('sheetCharge');
   }
   function openCharge(c, again = false) {
@@ -4659,7 +4661,7 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
       const R = nav.base.R, here = navBaseS(), no = new Set([...nav.chNo, s.id]);
       const r = planCharges(R, { d0: here, soc0: socNow(), no });
       const c = r.list[0];
-      other = r.err ? 'Aucune autre atteignable' : c ? `${c.s.net} · dans ${GD.fmtDist(c.d - here)} · ${Math.max(0, Math.round(c.socA))} %` : 'Plus besoin de recharger';
+      other = r.err ? 'Aucune autre atteignable' : c ? `${c.s.net} · dans ${GD.fmtDist(c.d - here)} · ${pct(c.socA)}` : 'Plus besoin de recharger';
       if (r.err && def === 'other') def = M.def = 'back';
     }
     $('#nvMissOther').textContent = other;
@@ -4760,7 +4762,7 @@ body.trace-off .rt-label, body.trace-off .rt-alt-tag, body.trace-off2 .rt-mk.v {
       const det = off < 300 ? 'sur le trajet' : `détour +${Math.max(1, Math.round(off * 2 / 1000 / 45 * 60))} min`, added = ids.has(s.id), sp = isEV() ? socAt(d - s0 + off) : null;
       return `<article class="ccard${added ? ' added' : ''}">
         <div class="net" title="${esc(s.net)}">${esc(s.net)}</div>
-        <div class="go"><button class="sq-btn" data-add="${s.id}" aria-label="${added ? 'Déjà au trajet' : 'Ajouter au trajet'}"><svg class="i"><use href="#i-${added ? 'check' : 'plus'}"/></svg></button><small><b>${GD.fmtDist(d - s0)}</b>${det}${sp != null ? `<span class="soc-p${sp < 10 ? ' low' : ''}">${Math.max(0, Math.round(sp))} %</span>` : ''}</small></div>
+        <div class="go"><button class="sq-btn" data-add="${s.id}" aria-label="${added ? 'Déjà au trajet' : 'Ajouter au trajet'}"><svg class="i"><use href="#i-${added ? 'check' : 'plus'}"/></svg></button><small><b>${GD.fmtDist(d - s0)}</b>${det}${sp != null ? `<span class="soc-p${sp < 10 ? ' low' : ''}">${pct(sp)}</span>` : ''}</small></div>
         ${s.site ? `<div class="site">${esc(s.site)}</div>` : ''}
         <div class="addr">${esc(s.addr || '—')}</div>
         <div class="meta">${powerHtml(s)}${availHtml(s)}</div>
