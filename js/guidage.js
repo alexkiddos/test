@@ -490,7 +490,7 @@
       this.path = path; this.R = prepare(path, stops);
       const m = project(this.R, p, this.sFix - 300, this.sFix + 300), ds = m.s - this.sFix;
       this.sFix = m.s; this.disp.s = clamp(this.disp.s + ds, 0, this.R.total);
-      this.mi = -1; this.offN = 0; this.rerouted = false;
+      this.mi = -1; this.offN = 0; this.wrongN = 0; this.lost = null; this.rerouted = false;
       this.update();
     }
     // recalcul depuis la position actuelle vers les étapes restantes (liste remplaçable : ajout / retrait d'étape)
