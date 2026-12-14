@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>LaWatture : carte pour la voiture</title>
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+  @font-face { font-family: Inter; src: url(../assets/fonts/inter-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
+  html, body, #carte { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #d7e7c4; }
+  body.nuit, body.nuit #carte { background: #296868; }
+  .voiture { width: 46px; height: 46px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); }
+  body.combine .voiture { width: 40px; height: 40px; }
+  .repere { width: 30px; height: 38px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+  #vitesse { position: absolute; display: none; font-family: Inter, sans-serif; }
+  #vitesse.on { display: block; }
+  #kmh { width: 66px; height: 66px; border-radius: 50%; background: #fff; color: #1b1c1c; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-weight: 700; font-size: 26px; line-height: 1; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+  #kmh small { font-weight: 500; font-size: 11px; opacity: .65; margin-top: 3px; }
+  .nuit #kmh { background: #24292b; color: #f2f4f4; }
+  #vitesse.trop #kmh { background: #d93036; color: #fff; }
+  #limite { position: absolute; left: 47px; top: -15px; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; border: 5px solid #e5484d;
+    background: #fff; color: #1b1c1c; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+  #limite:empty { display: none; }
+  #source { position: absolute; right: 4px; bottom: 2px; font: 9px Inter, sans-serif; color: #000; opacity: .5; }
+  .nuit #source { color: #fff; }
+</style>
+</head>
+<body>
+<div id="carte"></div>
+<div id="vitesse"><div id="kmh"><span></span><small>km/h</small></div><div id="limite"></div></div>
+<div id="source">© OpenStreetMap · OpenFreeMap</div>
+<script src="maplibre-gl.js"></script>
+<script src="../js/guidage.js"></script>
+<script src="carte.js"></script>
+</body>
+</html>

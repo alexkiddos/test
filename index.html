@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
+<title>LaWatture</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/logo-compact-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/logo-compact-64.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/logo-compact-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<!-- PWA : installable (manifeste + service worker sw.js), plein écran une fois installée -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" as="image" href="assets/splash-logo.png">
+<!-- index des tuiles OpenFreeMap demandé tout de suite (sinon seulement après le style) : fond de carte plus tôt sous le logo -->
+<link rel="preload" as="fetch" href="https://tiles.openfreemap.org/planet" crossorigin="anonymous">
+<meta name="theme-color" content="#f2f2f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1f1f" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LaWatture">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Bornes de recharge rapides en France, disponibilité en direct et itinéraires.">
+<!-- connexions ouvertes tôt : tuiles, bornes, polices, itinéraires -->
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="preconnect" href="https://api.lawatture.fr" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/inter-latin-wght-normal.woff2" crossorigin>
+<link rel="stylesheet" href="styles/app.css">
+</head>
+<body data-theme="day">
+<!-- Écran de démarrage : logo affiché pendant la géolocalisation, pour que la carte apparaisse
+     directement centrée sur l'utilisateur (sans saut de carte). Même fond que l'écran de lancement
+     de l'appli installée (manifeste). Retiré par le script principal. -->
+<div id="splash" aria-hidden="true"><img src="assets/splash-logo.png" alt="" width="687" height="687" fetchpriority="high"></div>
+<script>
+  // demandée avant même le chargement de MapLibre ; une position récente (≤ 5 min) suffit : réponse rapide.
+  // Le logo ne l'attend qu'environ 1 s (GEO_WAIT) ; au-delà elle n'ajoute que le point bleu.
+  // __geoPos : position déjà connue au moment de créer la carte (souvent immédiate avec maximumAge)
+  window.__geo = new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => { window.__geoPos = p; res(p); }, () => res(null), { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
+  });
+</script>
+
+<div id="map"></div>
+
+<!-- Boutons flottants -->
+<div class="map-bar left">
+  <button class="map-btn" id="btnChargers" title="Trouver des bornes" aria-label="Trouver des bornes">
+    <svg class="i"><use href="#i-bolt"/></svg>
+  </button>
+  <button class="map-btn" id="btnLocate" title="Ma position" aria-label="Ma position">
+    <svg class="i"><use href="#i-locate"/></svg>
+  </button>
+</div>
+<div class="map-bar right">
+  <button class="map-btn" id="btnMenu" title="Menu" aria-label="Menu">
+    <svg class="i"><use href="#i-menu"/></svg>
+  </button>
+</div>
+
+<div class="menu hidden" id="menu">
+  <h3>Thème</h3>
+  <div class="seg" id="segTheme">
+    <button data-v="auto">Auto</button><button data-v="day">Jour</button><button data-v="night">Nuit</button>
+  </div>
+  <h3>Fond de carte</h3>
+  <div class="seg" id="segVariant">
+    <button data-v="">Standard</button><button data-v="-carto">Carto</button><button data-v="liberty">Liberty</button>
+  </div>
+  <h3>Mes données</h3>
+  <button class="wide-btn" id="btnTrCopier">Copier mon lien de transfert</button>
+  <button class="wide-btn" id="btnTrImporter">Importer un lien ou un code</button>
+  <!-- PWA : affiché seulement si l'appli peut être installée (Chrome, Edge, Android) ou sur iPhone/iPad dans Safari -->
+  <div id="appBox" class="hidden">
+    <h3>Application</h3>
+    <button class="wide-btn" id="btnInstall"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Installer l'application</button>
+    <div class="credits hidden" id="iosHint">Sur iPhone et iPad : bouton Partager, puis « Sur l'écran d'accueil ».</div>
+  </div>
+</div>
+
+<!-- Sources : petit « i » discret sur la carte, au-dessus de la feuille du bas -->
+<button class="info-btn" id="btnInfo" aria-label="Sources et crédits"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+<div class="menu info-pop hidden" id="infoPop">
+  <h3>Sources</h3>
+  <div class="credits">
+    <div>Fond : <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a></div>
+    <div>Données : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© contributeurs OSM</a></div>
+    <div>Bornes : <a href="https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b" target="_blank" rel="noopener">Base nationale IRVE</a> (Licence Ouverte)</div>
+    <div id="irveAge"></div>
+    <div>Recherche : <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a>, repli sur la <a href="https://adresse.data.gouv.fr" target="_blank" rel="noopener">Base Adresse Nationale</a> (IGN)</div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Accueil -->
+<section class="sheet" id="sheetHome">
+  <div class="handle-zone" data-toggle><div class="handle"></div></div>
+  <div class="search-row">
+    <label class="search">
+      <img class="qlogo" id="qLogo" src="assets/search-logo.png" alt="" width="44" height="44">
+      <svg class="i si" hidden id="qIcon"><use href="#i-search"/></svg>
+      <input id="q" type="text" role="searchbox" placeholder="Où voulez-vous aller ?" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+      <button type="button" class="clear" id="btnQClear" aria-label="Effacer" hidden><svg class="i sm"><use href="#i-x"/></svg></button>
+    </label>
+    <button class="sq-btn" id="btnOptions" title="Options du trajet" aria-label="Options du trajet"><svg class="i"><use href="#i-sliders"/></svg></button>
+    <button class="sq-btn round" id="btnSearchClose" aria-label="Fermer la recherche" hidden><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="collapsible">
+    <div class="saved-title" id="savedTitle">Destinations enregistrées</div>
+    <div class="pick-title" id="pickTitle" hidden></div>
+    <div class="chips-wrap">
+    <div class="chips">
+      <button class="chip" data-place="saved"><svg class="i sm"><use href="#i-heart"/></svg>Trajets enregistrés</button>
+      <button class="chip" data-place="home"><svg class="i sm"><use href="#i-home"/></svg>Domicile</button>
+      <button class="chip" data-place="work"><svg class="i sm"><use href="#i-work"/></svg>Travail</button>
+      <button class="chip" data-place="edit"><svg class="i sm"><use href="#i-edit"/></svg>Modifier</button>
+    </div>
+      <button class="chips-arrow l" hidden tabindex="-1" aria-label="Raccourcis précédents"><svg class="i sm"><use href="#i-chev"/></svg></button>
+      <button class="chips-arrow r" hidden tabindex="-1" aria-label="Raccourcis suivants"><svg class="i sm"><use href="#i-chev"/></svg></button>
+    </div>
+    <!-- Mode d'utilisation (à la place du choix du véhicule d'ABRP) : guidage seul ou VE (recharges proposées après le calcul) -->
+    <div class="mode-card" id="modeCard">
+      <div class="seg mode-seg" data-mode-seg>
+        <button data-v="nav"><svg class="i sm"><use href="#i-nav"/></svg>Guidage</button><button data-v="ev"><svg class="i sm"><use href="#i-bolt"/></svg>Électrique</button>
+      </div>
+      <div class="mode-desc" data-mode-desc></div>
+      <div class="ev-only">
+        <!-- une seule ligne : véhicule, batterie au départ, température, conso de référence ; pastille orange tant que les
+             valeurs du jour ne sont pas confirmées ; ouvre la fiche « Avant de partir » -->
+        <button class="veh-btn" data-open-chk><svg class="i sm"><use href="#i-car"/></svg><span data-veh-sum></span><i class="veh-dot" data-veh-dot hidden aria-label="À vérifier"></i><svg class="i sm"><use href="#i-chev"/></svg></button>
+      </div>
+    </div>
+    <div class="results-wrap">
+      <div id="searchExtra"></div>
+      <div class="results" id="results"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Options du trajet -->
+<section class="sheet hidden" id="sheetOptions">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <button class="sq-btn" data-close aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+    <h2>Options du trajet</h2>
+    <button class="sq-btn ghost" id="btnOptOk" aria-label="Valider"><svg class="i"><use href="#i-check"/></svg></button>
+  </div>
+  <div class="scroll">
+    <div class="section-title" style="margin-top:4px">Mode</div>
+    <div class="seg mode-seg" data-mode-seg>
+      <button data-v="nav"><svg class="i sm"><use href="#i-nav"/></svg>Guidage</button><button data-v="ev"><svg class="i sm"><use href="#i-bolt"/></svg>Électrique</button>
+    </div>
+    <div class="ev-only"><div class="section-title">Véhicule</div>
+    <button class="veh-btn" data-open-chk><svg class="i sm"><use href="#i-car"/></svg><span data-veh-sum></span><i class="veh-dot" data-veh-dot hidden aria-label="À vérifier"></i><svg class="i sm"><use href="#i-chev"/></svg></button></div>
+    <div class="ev-only">
+    <div class="section-title">Recharges proposées</div>
+    <div class="seg" id="segStops"><button data-v="optimal">Optimal</button><button data-v="fewer">Moins</button><button data-v="fewest">Minimum</button></div>
+
+    <div class="section-title">Charge à l'arrivée <span class="val" id="socVal">5 %</span></div>
+    <div class="soc"><div class="fill" id="socFill"></div><div class="knob" id="socKnob"></div><input type="range" id="soc" min="0" max="80" step="1" value="5"></div>
+    <div class="opt-note">Pour « Ajouter les recharges » du trajet calculé : nombre d'arrêts (charge jusqu'à 80, 90 ou 100 % au plus) et niveau visé à destination.</div>
+    </div>
+
+    <div class="section-title">Vitesse maximale</div>
+    <div class="seg" id="segVmax"><button data-v="0">Libre</button><button data-v="120">120</button><button data-v="110">110</button><button data-v="100">100</button><button data-v="90">90</button></div>
+    <div class="opt-note">Plafond appliqué à toutes les routes : itinéraire, heures d'arrivée et consommation en tiennent compte.</div>
+
+    <div class="section-title">Éviter sur le trajet</div>
+    <div class="opt-rows" id="avoid">
+      <button class="chip" data-v="tolls" role="switch"><svg class="i sm"><use href="#i-toll"/></svg><span>Péages</span><span class="sw" aria-hidden="true"></span></button>
+      <button class="chip" data-v="highways" role="switch"><svg class="i sm"><use href="#i-highway"/></svg><span>Autoroutes</span><span class="sw" aria-hidden="true"></span></button>
+      <button class="chip" data-v="ferries" role="switch"><svg class="i sm"><use href="#i-ship"/></svg><span>Ferries et trains autos</span><span class="sw" aria-hidden="true"></span></button>
+      <button class="chip" data-v="borders" role="switch"><svg class="i sm"><use href="#i-passport"/></svg><span>Frontières</span><span class="sw" aria-hidden="true"></span></button>
+    </div>
+
+    <div class="section-title">Affichage en conduite</div>
+    <div class="opt-rows" id="drvOpts">
+      <button class="chip" data-d="lim" role="switch"><span>Limite de vitesse</span><span class="sw" aria-hidden="true"></span></button>
+      <button class="chip" data-d="gps" role="switch"><span>Vitesse GPS</span><span class="sw" aria-hidden="true"></span></button>
+      <button class="chip" data-d="avail" role="switch"><span>Disponibilité des bornes</span><span class="sw" aria-hidden="true"></span></button>
+      <button class="chip" data-d="tolls" role="switch"><span>Prix des péages sur le tracé</span><span class="sw" aria-hidden="true"></span></button>
+    </div>
+    <div class="opt-note">Appliqué tout de suite. Sans la disponibilité, les bornes restent grises sur la carte et dans les listes. Les prix des péages sont affichés au début de chaque portion payante.</div>
+
+    <div class="ev-only"><div class="section-title">Réseaux de recharge <button class="link" data-open-filter>Modifier</button></div>
+    <div class="muted-box" id="prefNets">Aucun réseau préféré.</div></div>
+  </div>
+</section>
+
+<!-- Trouver des bornes -->
+<section class="sheet hidden full" id="sheetChargers">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <button class="sq-btn" data-open-filter aria-label="Filtres"><svg class="i"><use href="#i-sliders"/></svg></button>
+    <h2 id="chTitle">Trouver des bornes</h2>
+    <button class="sq-btn" data-close aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="filters">
+    <button class="chip" id="chipSort">Tri : distance <svg class="i caret"><use href="#i-down"/></svg></button>
+    <button class="chip" data-open-filter id="chipSpeed">Puissance <svg class="i caret"><use href="#i-down"/></svg></button>
+    <button class="chip" data-open-filter id="chipStalls">Points de charge <svg class="i caret"><use href="#i-down"/></svg></button>
+    <button class="chip" data-open-filter id="chipNets">Réseaux <svg class="i caret"><use href="#i-down"/></svg></button>
+    <button class="chip" id="chipFree">Libres seulement</button>
+  </div>
+  <div class="scroll"><div class="cards" id="cards"></div></div>
+</section>
+
+<!-- Fiche station -->
+<section class="sheet hidden" id="sheetStation">
+  <div class="st-top">
+    <div class="handle-zone"><div class="handle"></div></div>
+    <div class="sheet-head">
+      <button class="sq-btn" id="btnShare" aria-label="Partager"><svg class="i"><use href="#i-share"/></svg></button>
+      <span></span>
+      <button class="sq-btn" data-close aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+  <div class="st-name" id="stName"></div>
+  <div class="st-site" id="stSite"></div>
+  <div class="st-addr" id="stAddr"></div>
+  <div class="st-meta" id="stMeta"></div>
+  <div class="st-acts"><button class="nav-btn" id="btnStGo" hidden><svg class="i"><use href="#i-nav"/></svg>Y aller</button>
+    <button class="nav-btn" id="btnNav"><svg class="i"><use href="#i-nav"/></svg>Itinéraire</button></div>
+  <div class="st-more" id="stMore"></div>
+</section>
+
+<!-- Partager une station -->
+<section class="sheet hidden" id="sheetShare">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <span></span>
+    <h2>Partager</h2>
+    <button class="sq-btn round" id="btnShareDone" aria-label="Terminé"><svg class="i"><use href="#i-check"/></svg></button>
+  </div>
+  <div class="sh-name" id="shName"></div>
+  <div class="sh-row"><b>Adresse</b><span id="shAddr"></span>
+    <button class="copy" data-copy="addr" aria-label="Copier l'adresse"><svg class="i"><use href="#i-copy"/></svg></button></div>
+  <div class="sh-row"><b>Coordonnées</b><span id="shCoords"></span>
+    <button class="copy" data-copy="coords" aria-label="Copier les coordonnées"><svg class="i"><use href="#i-copy"/></svg></button></div>
+  <div class="sh-actions">
+    <button class="primary" id="btnOpenMaps"><svg class="i sm"><use href="#i-map"/></svg>Ouvrir dans…</button>
+    <button class="secondary" id="btnMoreShare"><svg class="i sm"><use href="#i-share"/></svg>Plus d'options</button>
+  </div>
+</section>
+
+<!-- Favoris -->
+<section class="sheet hidden" id="sheetBookmarks">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <button class="sq-btn" id="btnBmClose" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+    <h2>Favoris</h2>
+    <button class="sq-btn" id="btnBmEdit" aria-label="Réorganiser ou supprimer"><svg class="i"><use href="#i-more"/></svg></button>
+  </div>
+  <div class="scroll">
+    <div class="bm-list" id="bmList"></div>
+    <label class="bm-toggle"><span>Afficher les favoris sur la carte</span>
+      <span class="switch"><input type="checkbox" id="bmShow"><span></span></span></label>
+  </div>
+  <button class="wide-btn" id="btnBmAdd">Ajouter un favori</button>
+</section>
+
+<!-- Nouveau favori / modifier un favori (par-dessus la liste) -->
+<section class="sheet hidden" id="sheetBookmark">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <span></span>
+    <h2 id="bmTitle">Nouveau favori</h2>
+    <button class="sq-btn ok" id="btnBmSave" aria-label="Enregistrer"><svg class="i"><use href="#i-check"/></svg></button>
+  </div>
+  <div class="scroll">
+    <div id="bmIconBlock"><div class="bm-label">Icône</div><div class="bm-icons" id="bmIcons"></div></div>
+    <div class="bm-label">Nom</div>
+    <input class="bm-input" id="bmName" type="text" maxlength="60" autocomplete="off" enterkeyhint="done">
+    <div class="bm-label">Adresse</div>
+    <button class="bm-input" id="bmAddr" type="button"></button>
+    <button class="link-btn danger" id="btnBmDel">Supprimer le favori</button>
+  </div>
+</section>
+
+<!-- Favori touché sur la carte -->
+<section class="sheet hidden" id="sheetBmPlace">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="bp-head">
+    <svg class="i bp-ic" id="bpIcon"><use href="#i-bm-heart"/></svg>
+    <h2 id="bpName"></h2>
+    <button class="sq-btn" data-close aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <button class="nav-btn secondary" id="btnBpNav"><svg class="i"><use href="#i-nav"/></svg>Itinéraire</button>
+  <div class="bp-label">Adresse</div>
+  <div class="bp-addr" id="bpAddr"></div>
+  <button class="link-btn" id="btnBpEdit">Modifier le favori</button>
+</section>
+
+<!-- Point posé sur la carte (clic droit, appui long) -->
+<section class="sheet hidden" id="sheetPin">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="pin-head">
+    <span></span>
+    <h2 id="pinTitle">Point sur la carte</h2>
+    <button class="sq-btn" data-close aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <button class="nav-btn" id="btnPinNav"><svg class="i"><use href="#i-nav"/></svg>Itinéraire</button>
+  <div class="sh-row"><b>Adresse</b><span id="pinAddr">…</span>
+    <button class="copy" data-pcopy="addr" aria-label="Copier l'adresse"><svg class="i"><use href="#i-copy"/></svg></button></div>
+  <div class="sh-row"><b>Coordonnées</b><span id="pinCoords"></span>
+    <button class="copy" data-pcopy="coords" aria-label="Copier les coordonnées"><svg class="i"><use href="#i-copy"/></svg></button></div>
+  <div class="sh-actions">
+    <button class="secondary" id="btnPinBm"><svg class="i sm"><use href="#i-bookmark"/></svg>Favori</button>
+    <button class="secondary" id="btnPinShare"><svg class="i sm"><use href="#i-share"/></svg>Partager</button>
+  </div>
+</section>
+
+<!-- Confirmation : supprimer un favori -->
+<section class="sheet hidden" id="sheetBmDelete">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <button class="sq-btn" id="btnBdClose" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+    <h2>Supprimer le favori ?</h2>
+    <span></span>
+  </div>
+  <button class="danger-btn" id="btnBdYes">Supprimer le favori</button>
+  <button class="link-btn" id="btnBdNo">Annuler</button>
+</section>
+
+<!-- Filtres -->
+<section class="sheet hidden full" id="sheetFilter" style="z-index:12">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <button class="pill-btn" id="btnClear" disabled>Effacer</button>
+    <h2>Filtres</h2>
+    <button class="sq-btn" data-close aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="scroll">
+    <div class="section-title" style="margin:4px 0 2px">Puissance</div>
+    <div style="color:var(--text-2);font-size:15px;margin-bottom:10px" id="speedLbl">Toutes puissances</div>
+    <div class="seg" id="segSpeed">
+      <button data-v="0">Tout</button>
+      <button data-v="1" title="Lente (AC)"><svg class="i sm"><use href="#i-plug"/></svg></button>
+      <button data-v="2" title="≥ 22 kW"><span class="b1"></span></button>
+      <button data-v="3" title="≥ 50 kW"><span class="b2"></span></button>
+      <button data-v="4" title="≥ 150 kW"><span class="b3"></span></button>
+    </div>
+    <div class="section-title">Nombre minimum de points de charge</div>
+    <div class="seg" id="segMinStalls">
+      <button data-v="0">Tous</button><button data-v="4">4+</button><button data-v="8">8+</button><button data-v="12">12+</button><button data-v="20">20+</button>
+    </div>
+    <!-- Réseaux : les variantes d'un même réseau sont regroupées (50five-S <site>, Electra A7…), sauf IZIVIA -->
+    <div class="section-title">Réseaux de recharge</div>
+    <div class="seg n-mode" id="segNetMode"><button data-v="only">Uniquement</button><button data-v="exclude">Exclure</button></div>
+    <div class="n-note hidden" id="netNote"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg><span>Les bornes de ces réseaux sont masquées sur la carte, dans la liste et sur le trajet.</span></div>
+    <div id="netSelBox" hidden>
+      <div class="n-sub"><span id="netSelT">Sélectionnés</span><span class="r" id="netSelN"></span></div>
+      <div class="wrap" id="netSel"></div>
+    </div>
+    <label class="n-search"><svg class="i"><use href="#i-search"/></svg><input id="netQ" type="text" placeholder="Rechercher un réseau…" autocomplete="off" enterkeyhint="search"><button type="button" class="clear" id="netQClear" aria-label="Effacer la recherche" hidden><svg class="i sm"><use href="#i-x"/></svg></button></label>
+    <div class="res" id="netResults" hidden></div>
+    <div id="netBrowse">
+      <div id="netPresetBox">
+        <div class="n-sub">Mes réseaux</div>
+        <div class="wrap" id="netPresets"></div>
+      </div>
+      <div class="n-sub">Dans la zone affichée<span class="r" id="netZoneN"></span></div>
+      <div class="wrap" id="netChips"></div>
+      <button class="allbtn" id="btnAllNets"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>Tous les réseaux</span></button>
+    </div>
+    <div style="height:24px"></div>
+  </div>
+</section>
+
+<!-- Tous les réseaux : liste complète A→Z (réseaux regroupés), par-dessus les filtres -->
+<section class="sheet hidden full" id="sheetNets" style="z-index:13">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <button class="sq-btn" id="btnNetsBack" aria-label="Retour aux filtres"><svg class="i"><use href="#i-back"/></svg></button>
+    <h2>Tous les réseaux</h2><span></span>
+  </div>
+  <label class="n-search"><svg class="i"><use href="#i-search"/></svg><input id="netAllQ" type="text" placeholder="Rechercher un réseau…" autocomplete="off" enterkeyhint="search"><button type="button" class="clear" id="netAllQClear" aria-label="Effacer la recherche" hidden><svg class="i sm"><use href="#i-x"/></svg></button></label>
+  <div class="scroll" id="netAllScroll"><div class="res" id="netAll"></div><div style="height:90px"></div></div>
+  <div class="az" id="netAz"></div>
+  <div class="n-foot"><button class="wide-btn primary" id="btnNetsOk">Valider</button></div>
+</section>
+
+<!-- Mes réseaux : enregistrer / renommer / supprimer une sélection de réseaux -->
+<section class="sheet hidden" id="sheetNetPreset" style="z-index:14">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <button class="sq-btn" id="btnPresetX" aria-label="Annuler"><svg class="i"><use href="#i-x"/></svg></button>
+    <h2>Mes réseaux</h2>
+    <button class="sq-btn ok" id="btnPresetOk" aria-label="Enregistrer"><svg class="i"><use href="#i-check"/></svg></button>
+  </div>
+  <div class="n-lbl">Nom de la sélection</div>
+  <input class="n-field" id="presetName" type="text" maxlength="30" placeholder="Mes badges" autocomplete="off" enterkeyhint="done">
+  <div class="n-lbl" id="presetSum"></div>
+  <div id="presetEdit" hidden>
+    <button class="wide-btn" id="btnPresetUpd">Remplacer par la sélection actuelle</button>
+    <button class="wide-btn danger" id="btnPresetDel">Supprimer</button>
+  </div>
+</section>
+<div class="scrim" id="netScrim" style="z-index:13"></div>
+
+<!-- Itinéraire : fiche « Destinations » (aperçu du trajet, GraphHopper via js/routage.js) -->
+<section class="sheet hidden" id="sheetRoute">
+  <div class="handle-zone" id="rtGrip"><div class="handle"></div></div>
+  <div class="sheet-head" id="rtHead">
+    <button class="sq-btn" id="btnRtBack" aria-label="Retour"><svg class="i"><use href="#i-back"/></svg></button>
+    <h2 id="rtTitle">Destinations</h2>
+    <button class="sq-btn" id="btnRtOptions" aria-label="Options du trajet"><svg class="i"><use href="#i-sliders"/></svg></button>
+  </div>
+  <!-- trajet planifié : variantes (fiche repliée) ou frise des étapes (fiche dépliée) -->
+  <div id="rtPlan">
+    <div class="pl-peek">
+      <div class="pl-load" id="plLoad" hidden><i></i><i></i><small>Calcul des variantes…</small></div>
+      <div class="pl-car" id="plCar"></div>
+      <div id="plWarnPeek"></div>
+      <div class="pager" id="plPager"></div>
+    </div>
+    <div class="pl-full">
+      <div class="pl-scroll">
+        <div class="pl-pills" id="plPills"></div>
+        <div id="plSum"></div>
+        <div id="plWarn"></div>
+        <div id="plToll"></div>
+        <div class="tl" id="plTl"></div>
+      </div>
+      <div class="pl-act">
+        <button class="chip" id="btnPlChargers"><svg class="i"><use href="#i-bolt"/></svg>Bornes sur le trajet</button>
+        <button class="chip" id="btnPlVars"><svg class="i"><use href="#i-fork"/></svg>Variantes</button>
+        <button class="chip" id="btnPlSave"><svg class="i"><use href="#i-bookmark"/></svg><span>Enregistrer</span></button>
+        <button class="chip ico land-only" id="btnPlTable" aria-label="Tableau du trajet" title="Tableau du trajet"><svg class="i"><use href="#i-table"/></svg></button>
+        <button class="chip ico" id="btnPlShare" aria-label="Partager le trajet"><svg class="i"><use href="#i-share"/></svg></button>
+      </div>
+    </div>
+    <button class="nav-btn" id="btnGo"><svg class="i"><use href="#i-nav"/></svg>Démarrer</button>
+  </div>
+  <div class="collapsible">
+  <div class="rt-list" id="rtList"></div>
+  <div class="rt-tools">
+    <button id="btnRtAdd"><svg class="i sm"><use href="#i-plus"/></svg>Ajouter une étape</button>
+    <button id="btnRtSwap"><svg class="i sm"><use href="#i-swap"/></svg>Inverser</button>
+  </div>
+  <div class="rt-need" id="rtNeed" hidden></div>
+  <div class="rt-err" id="rtErr" hidden></div>
+  <button class="nav-btn" id="btnRtPlan">Planifier</button>
+  </div>
+</section>
+<!-- fiche d'un lieu du trajet planifié (départ ou étape) : heure de départ, durée d'arrêt, bornes à proximité -->
+<section class="sheet hidden ov-sheet" id="sheetStop">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head">
+    <button class="sq-btn" id="btnStopX" aria-label="Annuler"><svg class="i"><use href="#i-x"/></svg></button><span></span>
+    <button class="sq-btn ok" id="btnStopOk" aria-label="Valider"><svg class="i"><use href="#i-check"/></svg></button>
+  </div>
+  <div class="ov-t" id="stopT"></div>
+  <div class="ov-s" id="stopS1"></div><div class="ov-s" id="stopS2"></div>
+  <div class="section-title">Départ</div>
+  <div class="seg" id="segDep"></div>
+  <div class="ov-when" id="stopWhen"></div>
+  <div class="ov-n" id="stopN" hidden></div>
+  <button class="wide-btn near" id="btnStopNear"><svg class="i"><use href="#i-bolt"/></svg>Bornes à proximité</button>
+  <button class="link-btn danger" id="btnStopDel" hidden>Retirer l'étape</button>
+</section>
+<!-- liste des variantes du trajet planifié -->
+<section class="sheet hidden ov-sheet" id="sheetVars">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Variantes</h2>
+    <button class="sq-btn" id="btnVarsX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="vlist" id="varList"></div>
+</section>
+<!-- véhicule : batterie utile, consommation, puissance de charge (mode VE) -->
+<section class="sheet hidden ov-sheet" id="sheetVeh">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Véhicule</h2>
+    <button class="sq-btn ok" id="btnVehOk" aria-label="Valider"><svg class="i"><use href="#i-check"/></svg></button></div>
+  <div class="veh-intro" id="vehIntro" hidden>Ces valeurs servent à prévoir la batterie le long du trajet.</div>
+  <div class="chips veh-cars" id="vehCars"></div>
+  <label class="veh-name"><span>Nom</span><input id="vehName" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+  <div class="veh-rows" id="vehRows"></div>
+  <div class="section-title">Consommation réelle <a class="link" href="https://ev-database.org/" target="_blank" rel="noopener">EV Database ↗</a></div>
+  <div class="veh-intro" style="margin-bottom:8px">Recopiez le tableau « Real Energy Consumption » de la fiche de votre voiture (Wh/km).</div>
+  <div class="veh-wh" id="vehWh">
+    <span></span><b>Froid<small>−10 °C</small></b><b>Doux<small>23 °C</small></b>
+    <span>Ville</span><input data-wh="cityC" inputmode="numeric" aria-label="Ville, froid"><input data-wh="cityM" inputmode="numeric" aria-label="Ville, doux">
+    <span>Autoroute<small>110 km/h</small></span><input data-wh="hwyC" inputmode="numeric" aria-label="Autoroute, froid"><input data-wh="hwyM" inputmode="numeric" aria-label="Autoroute, doux">
+    <span>Mixte</span><input data-wh="combC" inputmode="numeric" aria-label="Mixte, froid"><input data-wh="combM" inputmode="numeric" aria-label="Mixte, doux">
+  </div>
+  <div class="veh-rows" style="margin-top:12px"><div class="veh-row"><div class="lb">Conso de référence<small id="vehRefSub"></small></div>
+    <button class="sq" data-ref="-1" aria-label="Moins">−</button><b id="vehRef"></b><button class="sq" data-ref="1" aria-label="Plus">+</button></div></div>
+  <button class="link-btn" id="btnVehRefReset" hidden>Revenir à la valeur EV Database</button>
+  <div class="veh-rows" style="margin-top:12px"><div class="veh-row"><div class="lb">Température extérieure<small>conso interpolée entre froid et doux</small></div>
+    <button class="sq" data-temp="-1" aria-label="Moins">−</button><b id="vehTemp"></b><button class="sq" data-temp="1" aria-label="Plus">+</button></div></div>
+  <div class="opt-note" id="vehCons"></div>
+  <div class="section-title">Courbe de recharge <a class="link" href="https://evkx.net/" target="_blank" rel="noopener">EVKX ↗</a></div>
+  <div class="veh-intro" style="margin-bottom:8px">Puissance de charge rapide tous les 10 %, à relever sur la courbe EVKX de votre voiture : glissez un point vers le haut ou le bas, ou touchez-le puis réglez avec − / +.</div>
+  <div class="veh-curve">
+    <svg id="vehCurve" viewBox="0 0 340 210" role="img" aria-label="Courbe de recharge"></svg>
+    <div class="veh-curve-pt"><span id="vehPtLb"></span><button class="sq" data-pt="-1" aria-label="Moins">−</button><b id="vehPtV"></b><button class="sq" data-pt="1" aria-label="Plus">+</button></div>
+    <div class="veh-curve-avg" id="vehCurveAvg"></div>
+  </div>
+  <button class="link-btn danger" id="btnVehDel">Supprimer ce profil</button>
+  <div class="section-title">Batterie au départ</div>
+  <div class="nv-socrow" style="margin-top:0"><button class="sq" data-soc="-5" aria-label="Moins 5 %">−</button><div class="nv-soc" data-soc-track role="slider" aria-label="Batterie au départ" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><button class="sq" data-soc="5" aria-label="Plus 5 %">+</button></div>
+</section>
+<!-- avant de partir (mode VE) : tout au même endroit. Choix du véhicule (puces, « + » nouveau profil), batterie au
+     départ, température (météo), conso de référence ; « Confirmer » (« Confirmer et tracer » avant un itinéraire).
+     Le profil détaillé (tableau EV Database, courbe de recharge) : « Modifier le profil » (fiche Véhicule). -->
+<section class="sheet hidden ov-sheet" id="sheetVehChk">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Avant de partir</h2>
+    <button class="sq-btn" id="btnVehChkX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="chips veh-cars" id="chkCars"></div>
+  <div class="veh-chk" data-chk>
+    <div class="section-title" style="margin-top:0">Batterie au départ</div>
+    <div class="nv-socrow"><button class="sq" data-soc="-5" aria-label="Moins 5 %">−</button><div class="nv-soc" data-soc-track role="slider" aria-label="Batterie au départ" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><button class="sq" data-soc="5" aria-label="Plus 5 %">+</button></div>
+    <div class="veh-rows" style="margin-top:12px"><div class="veh-row"><div class="lb">Température<small data-chk-tempsub></small></div>
+        <button class="sq" data-chk-temp="-1" aria-label="Moins">−</button><b data-chk-tempv></b><button class="sq" data-chk-temp="1" aria-label="Plus">+</button></div>
+      <div class="veh-row"><div class="lb">Conso de référence<small data-chk-refsub></small></div>
+        <button class="sq" data-chk-ref="-1" aria-label="Moins">−</button><b data-chk-refv></b><button class="sq" data-chk-ref="1" aria-label="Plus">+</button></div></div>
+    <div class="veh-chk-note" data-chk-note></div>
+    <button class="wide-btn primary" data-chk-ok id="btnChkOk">Confirmer</button>
+    <button class="link-btn" id="btnChkProfile">Modifier le profil</button>
+  </div>
+</section>
+<!-- simulation (?sim=…) : vitesse de la voiture simulée, pause -->
+<section class="sheet hidden ov-sheet" id="sheetSim">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Simulation</h2>
+    <button class="sq-btn" id="btnSimX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="section-title" style="margin-top:4px">Vitesse</div>
+  <div class="seg" id="segSim"><button data-v="1">×1</button><button data-v="2">×2</button><button data-v="5">×5</button><button data-v="10">×10</button></div>
+  <div class="seg" id="segSimAuto" style="margin-top:8px"><button data-v="auto20">Auto ×20</button><button data-v="auto40">Auto ×40</button></div>
+  <div class="opt-note">Auto : vitesse réelle autour des manœuvres (les ~25 s avant), accélérée ailleurs.</div>
+  <button class="wide-btn" id="btnSimPause"></button>
+</section>
+<!-- nom d'un trajet enregistré : enregistrement et renommage -->
+<section class="sheet hidden ov-sheet" id="sheetPlanName">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Nom du trajet</h2><span></span></div>
+  <input id="planNameIn" class="pl-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Nom du trajet">
+  <div class="veh-chk-t" id="planNameHint"></div>
+  <button class="wide-btn primary" id="btnPlNameOk">Enregistrer</button>
+  <button class="link-btn" id="btnPlNameNo">Annuler</button>
+</section>
+<!-- transfert des favoris, trajets, véhicules et réglages vers un autre appareil (js/transfert.js) -->
+<section class="sheet hidden ov-sheet" id="sheetTransfert">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2 id="trTitre">Transfert de données</h2><span></span></div>
+  <div class="veh-chk-t" id="trTxt"></div>
+  <textarea id="trCode" class="tr-code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Lien ou code de transfert"></textarea>
+  <button class="wide-btn primary hidden" id="btnTrFus">Fusionner avec mes données</button>
+  <button class="wide-btn danger hidden" id="btnTrRem">Remplacer mes données</button>
+  <button class="link-btn" id="btnTrNon">Fermer</button>
+</section>
+<!-- guidage interrompu (onglet fermé ou page rechargée) : reprise proposée au démarrage -->
+<section class="sheet hidden ov-sheet" id="sheetResume">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Guidage interrompu</h2><span></span></div>
+  <div class="veh-chk-t" id="resumeTxt"></div>
+  <button class="wide-btn primary" id="btnResumeGo">Reprendre le guidage</button>
+  <button class="link-btn" id="btnResumeNo">Abandonner</button>
+</section>
+<!-- arrêt de recharge (trajet planifié ou guidage) -->
+<section class="sheet hidden ov-sheet" id="sheetCharge">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><button class="sq-btn" id="btnChargeX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button><span></span>
+    <button class="sq-btn ok" id="btnChargeOk" aria-label="Valider"><svg class="i"><use href="#i-check"/></svg></button></div>
+  <div class="ov-t"><svg class="i" style="color:var(--green)"><use href="#i-bolt"/></svg><span id="chgT"></span></div>
+  <div class="ov-s" id="chgS"></div>
+  <div class="chg-box" id="chgBox"></div>
+  <!-- trajet planifié : batterie visée à l'arrivée, recharge prévue ou manuelle, pause -->
+  <div class="chg-plan" id="chgPlan" hidden>
+    <div class="cp-h"><span>Batterie à l'arrivée</span><b id="cpArr"></b></div>
+    <div class="cp-bar"><i id="cpArrBar"></i></div>
+    <div class="cp-pre" id="cpPre"></div>
+    <div class="cp-h"><span>Recharge</span></div>
+    <div class="seg" id="cpMode"><button data-v="plan">Prévue</button><button data-v="man">Manuelle</button></div>
+    <div id="cpMan"><div class="cp-h"><span>Recharger jusqu'à</span><b id="cpTo"></b></div>
+      <input type="range" id="cpRange" min="20" max="100" step="5" aria-label="Recharger jusqu'à"></div>
+    <div class="cp-h"><span>Pause en plus de la recharge</span><b id="cpPauseV"></b></div>
+    <div class="cp-pre" id="cpPause"></div>
+    <div class="cp-sum" id="cpSum"></div>
+  </div>
+  <button class="wide-btn near" id="btnChgOther"><svg class="i"><use href="#i-bolt"/></svg>Choisir une autre borne</button>
+  <button class="link-btn danger" id="btnChgDel">Retirer la recharge</button>
+</section>
+<div class="rt-tip hidden" id="rtTip"></div>
+<!-- tableau du trajet (paysage) : une ligne par étape et par recharge -->
+<section class="rt-table hidden" id="rtTable" aria-label="Tableau du trajet">
+  <div class="rtt-head"><h2 id="rttTitle"></h2><button class="sq-btn" id="btnRttX" aria-label="Fermer le tableau"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="rtt-scroll"><table id="rttTab"></table></div>
+</section>
+<!-- masquer le tracé pour lire les routes du fond de carte : toucher = tracé estompé, rester appuyé = tracé caché -->
+<button class="map-btn peek-btn hidden" id="btnPeek" aria-label="Estomper le tracé (rester appuyé : le cacher)" title="Estomper le tracé · rester appuyé (ou touche H) : le cacher"><svg class="i"><use href="#i-eye"/></svg></button>
+<button class="recenter hidden" id="btnRecenter">Recentrer</button>
+
+
+<!-- Guidage (js/guidage.js) : bandeau de manœuvre, pastilles, boutons, panneau du bas, liste des arrêts -->
+<div class="nv-top hidden" id="nvTop">
+  <div class="nv-ban" id="nvBan"><div class="nv-in" id="nvIn"></div>
+    <div class="nv-then" id="nvThen" hidden><span>Puis</span><svg id="nvThenIc" viewBox="0 0 24 24"></svg><span id="nvThenRoad"></span><small id="nvThenD"></small></div>
+  </div>
+  <div class="nv-row2">
+    <div class="nv-pills">
+      <button class="nv-pill nv-bat" id="nvBat" aria-label="Batterie du véhicule"></button>
+      <button class="nv-pill nv-simtag" id="nvSimTag" hidden aria-label="Vitesse de simulation"></button>
+      <div class="nv-pill nv-gps" id="nvGps" hidden><svg class="i"><use href="#i-alert"/></svg>Signal GPS faible</div>
+    </div>
+    <div class="nv-side">
+      <button class="map-btn" id="nvLayers" aria-label="Fond de carte"><svg class="i"><use href="#i-layers"/></svg></button>
+      <button class="map-btn nv-compass" id="nvCompass" aria-label="Orientation de la carte"><svg class="nv-dial" viewBox="0 0 30 30" aria-hidden="true"><path class="t" d="M15 2.5v2.6M27.5 15h-2.6M15 27.5v-2.6M2.5 15h2.6"/><g id="nvNeedle"><path d="M15 4.6 18.3 15h-6.6z" fill="#e5484d"/><path class="s" d="M15 25.4 18.3 15h-6.6z"/><circle class="c" cx="15" cy="15" r="1.3"/></g></svg><span class="nv-badge" id="nvBadge">3D</span></button>
+    </div>
+  </div>
+</div>
+<div class="nv-speed hidden" id="nvSpeed" role="status" aria-label="Vitesse"><b id="nvV">0</b><small>km/h</small><span class="nv-lim" id="nvLim" hidden></span></div>
+<div class="nv-fab hidden" id="nvFab">
+  <button class="map-btn" id="nvVoice" aria-label="Annonces vocales"><svg class="i"><use href="#i-sound"/></svg></button>
+  <button class="map-btn" id="nvView" aria-label="Aperçu du trajet"><svg class="i"><use href="#i-route"/></svg></button>
+</div>
+<div class="nv-lpop hidden" id="nvLayerPop" role="dialog" aria-label="Fond de carte">
+  <div class="lp-tiles" id="lpTiles">
+    <button data-v=""><i class="lp-sw std"></i><span>Standard</span></button>
+    <button data-v="-carto"><i class="lp-sw carto"></i><span>Carto</span></button>
+    <button data-v="liberty"><i class="lp-sw lib"></i><span>Liberty</span></button>
+  </div>
+  <div class="seg" id="lpTheme"><button data-v="auto">Auto</button><button data-v="day">Jour</button><button data-v="night">Nuit</button></div>
+</div>
+<button class="recenter hidden" id="nvRecenter">Recentrer</button>
+<div class="nv-say hidden" id="nvSay" aria-live="polite"></div>
+<section class="sheet hidden" id="sheetNav">
+  <div class="handle-zone" id="nvGrip"><div class="handle"></div></div>
+  <div id="nvHead">
+    <div class="nv-hrow"><div class="nv-tt">
+      <div class="nv-big" id="nvBig"></div>
+      <div class="nv-sub" id="nvSub"></div>
+    </div><div class="nv-avb" id="nvAv" hidden></div></div>
+    <div class="nv-next" id="nvNext"></div>
+  </div>
+  <button class="nav-btn nv-end" id="nvDone" hidden>Terminer</button>
+  <div class="nv-full"><div>
+    <div class="nv-card" id="nvCard"></div>
+    <div class="nv-socrow"><button class="sq" data-soc="-5" aria-label="Moins 5 %">−</button><div class="nv-soc" data-soc-track role="slider" aria-label="Batterie du véhicule" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><button class="sq" data-soc="5" aria-label="Plus 5 %">+</button></div>
+    <div class="nv-act">
+      <button id="nvAdd"><svg class="i"><use href="#i-plus"/></svg>Ajouter un arrêt</button>
+      <button id="nvShare"><svg class="i"><use href="#i-share"/></svg>Partager mon arrivée</button>
+      <button id="nvOpts"><svg class="i"><use href="#i-sliders"/></svg>Options du trajet</button>
+      <button id="nvSimOff" hidden><svg class="i"><use href="#i-fork"/></svg>Simulation : sortir du trajet</button>
+    </div>
+    <button class="nav-btn nv-end" id="nvEnd">Fin</button>
+  </div></div>
+</section>
+<section class="sheet hidden ov-sheet" id="sheetNavStops">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Arrêts</h2>
+    <button class="sq-btn" id="btnNavStopsX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="nv-stops" id="nvStops"></div>
+</section>
+<section class="sheet hidden ov-sheet" id="sheetNavBat">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2 id="nvBatT">Batterie du véhicule</h2>
+    <button class="sq-btn" id="btnNavBatX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div id="nvBatHint" hidden></div>
+  <div class="nv-uplbl" id="nvBatLbl" hidden>Batterie actuelle</div>
+  <div class="nv-socrow"><button class="sq" data-soc="-5" aria-label="Moins 5 %">−</button><div class="nv-soc" data-soc-track role="slider" aria-label="Batterie du véhicule" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><button class="sq" data-soc="5" aria-label="Plus 5 %">+</button></div>
+  <!-- bornes à venir (toucher la pastille batterie pendant le guidage) ; position basse (.low) : batterie et prochaine borne -->
+  <div class="nv-up" id="nvUp" hidden>
+    <div class="nv-uph"><span>Rapides · dans l'ordre du trajet</span><span>à l'arrivée</span></div>
+    <div class="nv-upl" id="nvUpList"></div>
+    <button class="nv-upall" id="btnNvUpAll">Toutes les bornes du trajet<svg class="i sm"><use href="#i-chev"/></svg></button>
+  </div>
+</section>
+<section class="sheet hidden ov-sheet" id="sheetNavAdd">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Ajouter un arrêt</h2>
+    <button class="sq-btn" id="btnNavAddX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <button class="wide-btn near" id="btnNavAddCh"><svg class="i"><use href="#i-bolt"/></svg>Bornes sur le trajet</button>
+  <button class="wide-btn near" id="btnNavAddQ"><svg class="i"><use href="#i-search"/></svg>Rechercher un lieu</button>
+</section>
+
+<!-- guidage : arrêt ajouté, sur la trace principale ou en détour -->
+<section class="sheet hidden ov-sheet" id="sheetNavStopMode">
+  <div class="handle-zone"><div class="handle"></div></div>
+  <div class="sheet-head"><span></span><h2>Ajouter un arrêt</h2>
+    <button class="sq-btn" id="btnStopModeX" aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="veh-chk-t"><b id="stopModeTxt"></b></div>
+  <button class="mode-opt" id="btnStopDet"><b>En détour</b><span>Sortie vers l'arrêt puis retour sur la trace actuelle, comme une recharge</span></button>
+  <button class="mode-opt" id="btnStopMain"><b>Modifier la trace principale</b><span>Nouveau tracé qui passe par l'arrêt</span></button>
+</section>
+<div class="toast hidden" id="toast"></div>
+
+<!-- Icônes -->
+<svg id="sprite" width="0" height="0" style="position:absolute">
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-bolt-fill" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M6 2.5v9.3M6 18.2v3.3M2 15h8M18 2.5v3.3M18 12.2v9.3M14 9h8"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="m18 3 3 3-8 8H10v-3z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8M12 8v4.5l3 2"/></symbol>
+  <symbol id="i-school" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4M15 21l2-4"/><circle cx="9" cy="14" r=".8"/><circle cx="15" cy="14" r=".8"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M7 21 10 3M17 21 14 3M12 6v2M12 11v2M12 16v2"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.5-2.6-1.5M12 6.5V8M12 16v1.5"/></symbol>
+  <symbol id="i-toll" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.5-2.6-1.5M12 6.5V8M12 16v1.5M4 4l16 16"/></symbol>
+  <symbol id="i-highway" viewBox="0 0 24 24"><path d="M5 3v18M19 3v18M12 4v3M12 10.5v3M12 17v3"/></symbol>
+  <symbol id="i-ship" viewBox="0 0 24 24"><path d="M3 18c1.5 1.3 3 1.3 4.5 0s3-1.3 4.5 0 3 1.3 4.5 0 3-1.3 4.5 0M5 15l-1-4h16l-1 4M7 11V7h10v4M10 7V4h4v3"/></symbol>
+  <symbol id="i-passport" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M9 17h6"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M12 3 5 20l7-4 7 4z" fill="currentColor"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 20V4M3.5 7.5 7 4l3.5 3.5M17 4v16M13.5 16.5 17 20l3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.8"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><path d="M12 21v-7M12 14 6 8M12 14l6-6M6 8V3.5M6 3.5 3.5 6M6 3.5 8.5 6M18 8V3.5M18 3.5 15.5 6M18 3.5 20.5 6"/></symbol>
+  <symbol id="i-vert" viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="i-sound-alert" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM17 8v5M17 16.5v.01"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 10h18M9 10v9.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 5.8A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.8 0 3.4-.6 4.7-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2M3.5 3.5l17 17"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 9 4.8-9 4.8-9-4.8z"/><path d="m3 12.5 9 4.8 9-4.8"/><path d="m3 16.4 9 4.8 9-4.8" opacity=".55"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.5h14M4.5 16.5V12l2-5h11l2 5v4.5M4.5 12h15"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17v.01M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+</svg>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
+<script src="js/routage.js"></script>
+<script src="js/guidage.js"></script>
+<script src="js/transfert.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

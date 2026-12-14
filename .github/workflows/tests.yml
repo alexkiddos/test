@@ -1,0 +1,46 @@
+# Lint et tests de fumée à chaque push hors `main` et à chaque pull request :
+# une branche n'est fusionnée dans `main` (donc mise en ligne) que si tout passe.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main, data]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # Navigateur de test gardé en cache entre deux exécutions (même version de Playwright) :
+      # l'installation complète (--with-deps, paquets système) s'est bloquée plusieurs fois sur les runners.
+      # Les runners ubuntu-latest ont déjà les bibliothèques de Chrome : seul le navigateur est téléchargé,
+      # avec un délai court et jusqu'à 3 essais au lieu d'attendre la limite de 15 min.
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Navigateur de test
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 8
+        run: |
+          for i in 1 2 3; do
+            timeout 150 npx playwright install --only-shell chromium && exit 0
+            echo "::warning::Téléchargement de Chromium en échec (essai $i), nouvel essai"
+          done
+          exit 1
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-playwright
+          path: test-results/
+          retention-days: 7

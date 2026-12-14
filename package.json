@@ -1,0 +1,16 @@
+{
+  "name": "lawatture",
+  "private": true,
+  "type": "module",
+  "description": "Outils de développement de LaWatture (lint et tests). L'appli elle-même n'a pas d'étape de build.",
+  "scripts": {
+    "lint": "eslint js sw.js",
+    "serve": "python3 -m http.server 8765",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0"
+  }
+}
